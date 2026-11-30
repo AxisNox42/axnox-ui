@@ -321,7 +321,9 @@ async function saveSettings(reset) {
 }
 
 /* ---------- tester (AxNox Hub) ---------- */
-const hub = { status: null, checking: false, sending: false, kind: 'general' };
+const hub = { status: null, checking: false, sending: false, kind: 'general', applyOpen: false };
+// Admin card: waiting join requests and testers (null until loaded).
+const adm = { apps: null, testers: null, busy: false, error: null };
 
 /** Apps feedback can be about: Craft and every installed app (catalog order). */
 function feedbackApps() {
@@ -332,12 +334,19 @@ function renderHub() {
   const s = hub.status;
   const on = !!(s && s.connected);
   const pill = $('#hub-pill');
-  pill.className = 'pill' + (on && !s.error ? ' ok' : s && s.error ? ' bad' : '');
-  pill.textContent = hub.checking ? '확인 중' : on ? (s.error ? '확인 못 함' : '연결됨') : '연결 안 됨';
-  $('#hub-join-form').hidden = on;
+  const applying = !on && !!(s && s.applying);
+  pill.className = 'pill' + (on && !s.error ? ' ok' : applying ? ' wait' : s && s.error ? ' bad' : '');
+  pill.textContent = hub.checking ? '확인 중' : on ? (s.error ? '확인 못 함' : '연결됨') : applying ? '승인 대기' : '연결 안 됨';
+  $('#hub-join-form').hidden = on || applying || hub.applyOpen;
+  $('#hub-apply-form').hidden = on || applying || !hub.applyOpen;
+  $('#hub-waiting').hidden = !applying;
+  if (applying) $('#hub-wait-name').textContent = `「${s.applying}」`;
   $('#hub-joined').hidden = !on;
+  $('#hub-admin').hidden = !(on && s.admin);
+  $('#ap-send').disabled = hub.checking;
+  $$('#ap-withdraw, #ap-recheck').forEach((b) => (b.disabled = hub.checking));
   if (s) {
-    $('#hub-tester').textContent = s.tester ? `테스터 #${s.tester}` : '테스터';
+    $('#hub-tester').textContent = (s.tester ? `테스터 #${s.tester}` : '테스터') + (s.admin ? ' · 관리자' : '');
     $('#hub-server-text').textContent = s.server;
     if (!on && !$('#hub-server').value) $('#hub-server').placeholder = s.server;
   }
@@ -359,8 +368,11 @@ async function hubCall(cmd, args) {
   hub.checking = true;
   renderHub();
   try {
+    const was = hub.status && hub.status.applying;
     hub.status = await api.invoke(cmd, args);
     if (hub.status.error) showError(hub.status.error);
+    if (was && hub.status.connected) toast('테스터 신청이 승인되어 Hub에 연결했습니다');
+    if (hub.status.connected && hub.status.admin && state.filter === 'hub') loadAdmin();
     return true;
   } catch (e) {
     showError(errText(e));
@@ -387,6 +399,143 @@ async function hubConnect() {
 async function hubDisconnect() {
   const ok = await confirmBox('Hub 연결 해제', '이 PC에서 테스터 연결을 지웁니다. 다시 연결하려면 새 초대 코드가 필요합니다.', '연결 해제');
   if (ok && (await hubCall('hub_disconnect'))) toast('연결을 해제했습니다');
+}
+
+/* join request (no invite code) */
+function openApply(open) {
+  hub.applyOpen = open;
+  hideError();
+  renderHub();
+  if (open) $('#ap-name').focus();
+}
+
+async function hubApply() {
+  const name = $('#ap-name').value.trim();
+  if (!name) {
+    showError('이름(닉네임)을 적어 주세요');
+    return $('#ap-name').focus();
+  }
+  hideError();
+  if (await hubCall('hub_apply', { server: $('#hub-server').value, name, note: $('#ap-note').value })) {
+    hub.applyOpen = false;
+    $('#ap-name').value = $('#ap-note').value = '';
+    renderHub();
+    toast('신청을 보냈습니다');
+  }
+}
+
+async function hubWithdraw() {
+  const ok = await confirmBox('신청 취소', '이 PC에서 테스터 신청을 지웁니다. 나중에 승인되더라도 이 Craft는 연결되지 않습니다.', '신청 취소');
+  if (ok) await hubCall('hub_cancel_apply');
+}
+
+/* admin card */
+const admDate = (t) => new Date(t * 1000).toLocaleString('ko-KR', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+function renderAdmin() {
+  const appsBox = $('#adm-apps');
+  const apps = adm.apps;
+  $('#adm-app-cnt').textContent = apps ? apps.length : '';
+  if (adm.error && !apps) appsBox.innerHTML = `<p class="adm-empty">${esc(adm.error)}</p>`;
+  else if (!apps) appsBox.innerHTML = '<p class="adm-empty">불러오는 중…</p>';
+  else if (!apps.length) appsBox.innerHTML = '<p class="adm-empty">기다리는 신청이 없습니다.</p>';
+  else
+    appsBox.innerHTML = apps
+      .map(
+        (a) => `<div class="adm-row" data-id="${a.id}">
+        <div class="adm-who"><b>${esc(a.name)}</b>${a.note ? `<span class="msg">${esc(a.note)}</span>` : ''}<span class="note">신청 #${a.id} · ${admDate(a.created)}</span></div>
+        <div class="adm-acts"><button class="btn ghost sm" data-adm="reject" ${adm.busy ? 'disabled' : ''}>거절</button><button class="btn primary sm" data-adm="approve" ${adm.busy ? 'disabled' : ''}>승인</button></div>
+      </div>`,
+      )
+      .join('');
+
+  const tBox = $('#adm-testers');
+  const ts = adm.testers;
+  $('#adm-t-cnt').textContent = ts ? ts.filter((t) => !t.revoked).length : '';
+  if (!ts) tBox.innerHTML = '<p class="adm-empty">불러오는 중…</p>';
+  else
+    tBox.innerHTML = ts
+      .slice()
+      .reverse()
+      .map((t) => {
+        const me = t.id === hub.status?.tester;
+        const tag = t.revoked ? '<span class="adm-tag off">끊김</span>' : t.redeemed == null ? '<span class="adm-tag wait">코드 미사용</span>' : '';
+        const admin = t.admin ? '<span class="adm-tag admin">관리자</span>' : '';
+        const act = t.revoked || me ? (me ? '<span class="note">나</span>' : '') : `<button class="btn ghost sm danger" data-adm="revoke" ${adm.busy ? 'disabled' : ''}>끊기</button>`;
+        return `<div class="adm-row${t.revoked ? ' gone' : ''}" data-id="${t.id}">
+          <div class="adm-who"><b>#${t.id} ${esc(t.name)}${admin}${tag}</b><span class="note">${t.redeemed ? '연결 ' + admDate(t.redeemed) : '만든 날 ' + admDate(t.created)}</span></div>
+          <div class="adm-acts">${act}</div>
+        </div>`;
+      })
+      .join('');
+  $('#adm-inv-make').disabled = adm.busy;
+}
+
+async function loadAdmin() {
+  adm.error = null;
+  renderAdmin();
+  try {
+    const [a, t] = await Promise.all([api.invoke('hub_admin', { action: 'applications' }), api.invoke('hub_admin', { action: 'testers' })]);
+    adm.apps = a.applications || [];
+    adm.testers = t.testers || [];
+  } catch (e) {
+    adm.error = errText(e);
+  }
+  renderAdmin();
+}
+
+async function admAction(action, id) {
+  const list = action === 'revoke' ? adm.testers : adm.apps;
+  const item = list && list.find((x) => x.id === id);
+  if (!item) return;
+  if (action === 'reject' && !(await confirmBox('신청 거절', `「${item.name}」의 신청을 거절합니다. 그 Craft에는 "승인되지 않았습니다"라고 보입니다.`, '거절'))) return;
+  if (action === 'revoke' && !(await confirmBox('테스터 끊기', `#${item.id} ${item.name}의 Hub 연결을 끊습니다. 피드백·팩 올리기를 더 할 수 없고, 다시 들어오려면 새 코드나 승인이 필요합니다.`, '끊기'))) return;
+  adm.busy = true;
+  renderAdmin();
+  try {
+    await api.invoke('hub_admin', { action, id });
+    toast(action === 'approve' ? `「${item.name}」을(를) 승인했습니다. 그 Craft가 다음 확인 때 연결됩니다` : action === 'reject' ? '신청을 거절했습니다' : '연결을 끊었습니다');
+    hideError();
+  } catch (e) {
+    showError(errText(e));
+  } finally {
+    adm.busy = false;
+  }
+  await loadAdmin();
+}
+
+async function admInvite() {
+  const name = $('#adm-inv-name').value.trim();
+  if (!name) {
+    showError('받을 사람 이름을 적어 주세요');
+    return $('#adm-inv-name').focus();
+  }
+  adm.busy = true;
+  renderAdmin();
+  try {
+    const r = await api.invoke('hub_admin', { action: 'invite', name });
+    $('#adm-code-for').textContent = `#${r.id} ${name}의 초대 코드`;
+    $('#adm-code-text').textContent = r.code;
+    $('#adm-code').hidden = false;
+    $('#adm-inv-name').value = '';
+    hideError();
+  } catch (e) {
+    showError(errText(e));
+  } finally {
+    adm.busy = false;
+  }
+  await loadAdmin();
+}
+
+async function admCopy() {
+  const code = $('#adm-code-text').textContent;
+  try {
+    await navigator.clipboard.writeText(code);
+    toast('초대 코드를 복사했습니다');
+  } catch {
+    getSelection().selectAllChildren($('#adm-code-text'));
+    toast('코드를 선택했습니다. Ctrl+C로 복사하세요');
+  }
 }
 
 async function sendFeedback() {
@@ -716,6 +865,22 @@ function bind() {
   $('#hub-connect').addEventListener('click', hubConnect);
   $('#hub-code').addEventListener('keydown', (e) => e.key === 'Enter' && hubConnect());
   $('#hub-disconnect').addEventListener('click', hubDisconnect);
+  $('#hub-apply-open').addEventListener('click', () => openApply(true));
+  $('#ap-cancel').addEventListener('click', () => openApply(false));
+  $('#ap-send').addEventListener('click', hubApply);
+  $('#ap-name').addEventListener('keydown', (e) => e.key === 'Enter' && hubApply());
+  $('#ap-withdraw').addEventListener('click', hubWithdraw);
+  $('#ap-recheck').addEventListener('click', () => hubCall('hub_status'));
+  $('#adm-refresh').addEventListener('click', loadAdmin);
+  $('#adm-inv-make').addEventListener('click', admInvite);
+  $('#adm-inv-name').addEventListener('keydown', (e) => e.key === 'Enter' && admInvite());
+  $('#adm-code-copy').addEventListener('click', admCopy);
+  $$('#adm-apps, #adm-testers').forEach((box) =>
+    box.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-adm]');
+      if (b && !adm.busy) admAction(b.dataset.adm, Number(b.closest('.adm-row').dataset.id));
+    }),
+  );
   $('#hub-recheck').addEventListener('click', () => hubCall('hub_status'));
   $('#fb-kind').addEventListener('click', (e) => {
     const b = e.target.closest('[data-kind]');
@@ -802,6 +967,8 @@ function bind() {
   window.addEventListener('focus', () => {
     // Apps installed or removed outside Craft show up when the window comes back.
     if (!Object.keys(state.jobs).some(busy)) refresh();
+    // A waiting join request may have been approved meanwhile; admins see new requests.
+    if (state.filter === 'hub' && !hub.checking && (hub.status?.applying || hub.status?.admin)) hubCall('hub_status');
     // Files dropped into a UI folder show up when the window comes back.
     if (state.filter === 'packs' && !packs.busy)
       loadLocals().then(() => {

@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="app.css">
 <link rel="stylesheet" href="packs.css">
+<link rel="stylesheet" href="tester.css">
 </head>
 <body>
 <div class="win">
@@ -79,6 +80,29 @@
                 </label>
               </details>
               <div class="form-actions"><button class="btn primary" id="hub-connect"><i data-ic="check"></i><span>연결</span></button></div>
+              <div class="hub-apply-cta" id="hub-apply-cta">
+                <span>초대 코드가 없나요?</span>
+                <button class="btn ghost sm" id="hub-apply-open">테스터 신청</button>
+              </div>
+            </div>
+            <div id="hub-apply-form" hidden>
+              <p class="note hub-lead">관리자가 신청을 보고 승인하면 이 Craft가 자동으로 연결됩니다. 이메일 같은 연락처는 받지 않습니다.</p>
+              <label class="field">
+                <span class="label">이름 (닉네임)</span>
+                <input id="ap-name" type="text" maxlength="40" autocomplete="off" placeholder="관리자가 알아볼 수 있는 이름">
+              </label>
+              <label class="field">
+                <span class="label">한마디 <em class="note">(선택)</em></span>
+                <textarea id="ap-note" rows="3" maxlength="500" placeholder="예: Discord의 ○○입니다. Mail을 주로 써 보려고요"></textarea>
+              </label>
+              <div class="form-actions"><button class="btn ghost" id="ap-cancel">취소</button><button class="btn primary" id="ap-send"><i data-ic="send"></i><span>신청 보내기</span></button></div>
+            </div>
+            <div id="hub-waiting" hidden>
+              <div class="hub-wait">
+                <span class="hub-wait-dot" aria-hidden="true"></span>
+                <p><b id="hub-wait-name"></b>(으)로 신청했습니다.<br><span class="note">관리자가 승인하면 이 화면을 열거나 Craft 창으로 돌아올 때 자동으로 연결됩니다.</span></p>
+              </div>
+              <div class="form-actions"><button class="btn ghost" id="ap-withdraw">신청 취소</button><button class="btn ghost" id="ap-recheck"><i data-ic="refresh"></i><span>다시 확인</span></button></div>
             </div>
             <div id="hub-joined" hidden>
               <p class="hub-who"><b id="hub-tester"></b><span class="note" id="hub-server-text"></span></p>
@@ -106,6 +130,31 @@
             </label>
             <div class="form-actions"><button class="btn primary" id="fb-send"><i data-ic="send"></i><span>보내기</span></button></div>
           </div>
+        </div>
+        <div class="card form" id="hub-admin" hidden>
+          <div class="card-head"><h3>관리</h3><span class="note">관리자에게만 보입니다</span></div>
+          <div class="adm-grid">
+            <section class="adm-sec">
+              <div class="adm-head"><h4>테스터 신청 <span class="adm-cnt num" id="adm-app-cnt"></span></h4><button class="btn ghost sm icon" id="adm-refresh" title="새로 고침" aria-label="새로 고침"><i data-ic="refresh"></i></button></div>
+              <div class="adm-list" id="adm-apps" aria-live="polite"></div>
+            </section>
+            <section class="adm-sec">
+              <div class="adm-head"><h4>초대 코드 만들기</h4></div>
+              <div class="adm-invite">
+                <input id="adm-inv-name" class="search" type="text" maxlength="40" autocomplete="off" placeholder="받을 사람 이름" aria-label="받을 사람 이름">
+                <button class="btn" id="adm-inv-make">만들기</button>
+              </div>
+              <div class="adm-code" id="adm-code" hidden>
+                <div><span class="note" id="adm-code-for"></span><code id="adm-code-text"></code></div>
+                <button class="btn sm" id="adm-code-copy">복사</button>
+              </div>
+              <p class="note">코드는 한 번만 쓸 수 있고, 지금만 보입니다.</p>
+            </section>
+          </div>
+          <section class="adm-sec">
+            <div class="adm-head"><h4>테스터 <span class="adm-cnt num" id="adm-t-cnt"></span></h4></div>
+            <div class="adm-list" id="adm-testers"></div>
+          </section>
         </div>
       </section>
       <section class="page pad" id="view-packs">

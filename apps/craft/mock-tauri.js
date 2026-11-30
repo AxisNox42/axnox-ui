@@ -1,6 +1,7 @@
 // Browser-preview stand-in for the Tauri bridge. Does nothing inside the real app (window.__TAURI__
 // exists there). Flags: ?offline=1 catalog fails, ?empty=1 empty catalog, ?fail=1 installs fail,
-// ?hub=1 already joined as tester #1, ?hub=revoked saved token was revoked. Invite code "BAD" is refused.
+// ?hub=1 already joined as tester #1, ?hub=admin joined as an admin, ?hub=applying a join request is waiting
+// (window.__mockApprove() approves it), ?hub=revoked saved token was revoked. Invite code "BAD" is refused.
 // Calls are recorded in window.__mockCalls.
 (function () {
   if (window.__TAURI__) return;
@@ -66,12 +67,32 @@
   }
 
   const HUB = 'https://168-110-5-67.sslip.io';
-  let hubToken = q.get('hub') ? 'tok' : '';
-  const hubStatus = () => ({ server: HUB, connected: !!hubToken, tester: hubToken ? 1 : null, error: null });
+  let hubToken = q.get('hub') && q.get('hub') !== 'applying' ? 'tok' : '';
+  let hubAdmin = q.get('hub') === 'admin';
+  // join request on this PC: { name, state: 'pending' | 'approved' | 'rejected' }
+  let application = q.get('hub') === 'applying' ? { name: '민수', state: 'pending' } : null;
+  window.__mockApprove = (ok = true) => application && (application.state = ok ? 'approved' : 'rejected');
+  const hubStatus = () => ({ server: HUB, connected: !!hubToken, tester: hubToken ? (hubAdmin ? 4 : 1) : null, error: null, admin: !!hubToken && hubAdmin, applying: !hubToken && application ? application.name : null });
+  const adminApps = [
+    { id: 12, name: '지수', note: 'Discord AxNox 서버의 지수예요. Mail이랑 Focus 써 보고 싶어요', created: 1796000000 },
+    { id: 13, name: 'pixel_dev', note: '', created: 1796010000 },
+  ];
+  const adminTesters = [
+    { id: 1, name: '나 (개발용)', created: 1795400000, redeemed: 1795400100, revoked: false, admin: false },
+    { id: 2, name: '임시 테스트', created: 1795500000, redeemed: 1795500100, revoked: true, admin: false },
+    { id: 4, name: 'AxNox 공식 (UI 팩 배포)', created: 1795790000, redeemed: 1795790100, revoked: false, admin: true },
+    { id: 5, name: '하늘', created: 1795800000, redeemed: null, revoked: false, admin: false },
+  ];
 
   const handlers = {
     hub_status: async () => {
       await delay(300);
+      if (!hubToken && application && application.state !== 'pending') {
+        const ok = application.state === 'approved';
+        application = null;
+        if (ok) return ((hubToken = 'tok'), hubStatus());
+        return { ...hubStatus(), error: '테스터 신청이 승인되지 않았습니다. 초대 코드를 받았다면 코드로 연결하세요' };
+      }
       if (q.get('hub') === 'revoked' && hubToken) {
         hubToken = '';
         return { ...hubStatus(), error: 'Hub 연결이 취소됐습니다. 새 초대 코드로 다시 연결하세요' };
@@ -84,7 +105,40 @@
       hubToken = 'tok';
       return hubStatus();
     },
-    hub_disconnect: () => ((hubToken = ''), hubStatus()),
+    hub_disconnect: () => ((hubToken = ''), (application = null), hubStatus()),
+    hub_apply: async ({ name }) => {
+      await delay(500);
+      if (!name.trim()) throw '이름(닉네임)을 1~40자로 적어 주세요';
+      application = { name: name.trim(), state: 'pending' };
+      return hubStatus();
+    },
+    hub_cancel_apply: () => ((application = null), hubStatus()),
+    hub_admin: async ({ action, id, name }) => {
+      await delay(300);
+      if (!hubAdmin) throw '관리자만 할 수 있습니다';
+      if (action === 'applications') return { applications: adminApps.slice() };
+      if (action === 'testers') return { testers: adminTesters.slice() };
+      if (action === 'approve' || action === 'reject') {
+        const i = adminApps.findIndex((a) => a.id === id);
+        if (i < 0) throw '이미 처리됐거나 없는 항목입니다';
+        const [a] = adminApps.splice(i, 1);
+        if (action === 'approve') adminTesters.push({ id: Math.max(...adminTesters.map((t) => t.id)) + 1, name: a.name, created: Date.now() / 1000, redeemed: null, revoked: false, admin: false });
+        return {};
+      }
+      if (action === 'revoke') {
+        const t = adminTesters.find((x) => x.id === id);
+        if (!t) throw '이미 처리됐거나 없는 항목입니다';
+        t.revoked = true;
+        return { revoked: id };
+      }
+      if (action === 'invite') {
+        if (!(name || '').trim()) throw '받을 사람 이름을 1~40자로 적어 주세요';
+        const nid = Math.max(...adminTesters.map((t) => t.id)) + 1;
+        adminTesters.push({ id: nid, name: name.trim(), created: Date.now() / 1000, redeemed: null, revoked: false, admin: false });
+        return { id: nid, code: '7F3A-91C2-B04E' };
+      }
+      throw '알 수 없는 관리 작업';
+    },
     hub_feedback: async ({ feedback }) => {
       await delay(500);
       if (!hubToken) throw '먼저 초대 코드로 Hub에 연결하세요';
