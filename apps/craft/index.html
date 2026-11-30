@@ -24,6 +24,7 @@
       <button class="tab" data-filter="update" title="업데이트"><i data-ic="up"></i><span>업데이트</span><em class="cnt num" id="cnt-update"></em></button>
       <div class="sep"></div>
       <button class="tab" data-filter="hub" title="테스터"><i data-ic="chat"></i><span>테스터</span><em class="cnt hub-dot" id="hub-dot"></em></button>
+      <button class="tab" data-filter="packs" title="UI 팩"><i data-ic="brush"></i><span>UI 팩</span></button>
       <button class="tab" data-filter="settings" title="설정"><i data-ic="gear"></i><span>설정</span></button>
       <div class="spacer"></div>
       <div class="status" id="status">
@@ -105,13 +106,19 @@
             <div class="form-actions"><button class="btn primary" id="fb-send"><i data-ic="send"></i><span>보내기</span></button></div>
           </div>
         </div>
+      </section>
+      <section class="page pad" id="view-packs">
+        <div class="page-head">
+          <div>
+            <h2>UI 팩</h2>
+            <p>앱 화면을 바꾸는 파일 묶음입니다. 받은 팩은 그 앱을 다시 켜면 적용됩니다</p>
+          </div>
+          <select id="pk-app" aria-label="앱"></select>
+        </div>
         <div class="card form" id="packs">
           <div class="card-head">
-            <div>
-              <h3>UI 팩</h3>
-              <p class="note">앱 화면을 바꾸는 파일 묶음입니다. 받은 팩은 그 앱을 다시 켜면 적용됩니다. <a href="#" id="pk-guide">만드는 법</a></p>
-            </div>
-            <select id="pk-app" aria-label="앱"></select>
+            <h3>이 PC의 화면 폴더</h3>
+            <a href="#" id="pk-guide" class="note">만드는 법</a>
           </div>
           <div class="pk-local">
             <div class="pk-local-text">
@@ -131,6 +138,7 @@
               <div class="form-actions"><button class="btn primary sm" id="pk-upload"><i data-ic="up"></i><span>올리기</span></button></div>
             </div>
           </details>
+          <div class="card-head"><h3>Hub에 올라온 팩</h3></div>
           <div class="pk-list" id="pk-list" aria-live="polite"></div>
         </div>
       </section>

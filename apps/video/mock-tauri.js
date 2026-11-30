@@ -31,7 +31,7 @@
       position: 214, last_played: now - 300, bookmarks: [{ id: 'b1', at: 95, note: 'Step 노드로 경계 자르기' }, { id: 'b2', at: 332, note: '' }],
     }),
     video('v3', 'Shader Graph 입문', '03. 프레넬과 외곽선'),
-    video('v4', 'Niagara 기초', 'Emitter 구조 한눈에 보기', { added_at: now - 86400 * 3 }),
+    video('v4', 'Niagara 기초', 'Emitter 구조 한눈에 보기', { added_at: now - 86400 * 3, source_id: 'HISD_W-EwyE', channel: 'Gabriel Aguiar Prod' }),
     video('v5', 'Niagara 기초', '옮겨서 없어진 파일', { added_at: now - 86400 * 3, missing: true }),
   ];
   const find = (id) => videos.find((v) => v.id === id);
@@ -68,6 +68,16 @@
       return {
         video: card(id), next: next || null, unreadable: 0,
         subtitles: [{ label: '한국어', lang: 'ko', vtt: 'WEBVTT\n\n00:00:00.000 --> 00:10:00.000\n미리보기 자막이에요\n' }],
+      };
+    },
+    subtitles_refresh: async () => {
+      await new Promise((r) => setTimeout(r, 600));
+      return {
+        message: '한국어 자막은 YouTube가 막아서 영어 자막을 번역해 만들었어요',
+        subtitles: [
+          { label: 'English', lang: 'en', vtt: 'WEBVTT\n\n00:00:00.000 --> 00:10:00.000\nPreview subtitle\n' },
+          { label: '한국어 (자동 번역)', lang: 'ko-mt', vtt: 'WEBVTT\n\n00:00:00.000 --> 00:10:00.000\n번역한 미리보기 자막이에요\n' },
+        ],
       };
     },
     save_progress: ({ id, position, duration }) => { Object.assign(find(id), { position, duration, last_played: Math.floor(Date.now() / 1000) }); },

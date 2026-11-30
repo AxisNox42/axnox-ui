@@ -35,9 +35,9 @@ $('btn-close').onclick = () => api.win().close();
 document.querySelectorAll('.nav .tab').forEach((b) => {
   b.onclick = () => {
     document.querySelectorAll('.nav .tab').forEach((x) => x.classList.toggle('active', x === b));
-    $('page-library').hidden = b.dataset.page !== 'library';
-    $('page-settings').hidden = b.dataset.page !== 'settings';
+    document.querySelectorAll('main.main').forEach((m) => (m.hidden = m.id !== `page-${b.dataset.page}`));
     if (b.dataset.page === 'settings') loadSettings();
+    if (b.dataset.page === 'packs') packsPage.show();
   };
 });
 
@@ -102,6 +102,7 @@ function fillDetail(resetInputs) {
   $('d-big').hidden = !i.too_big;
   $('d-fav').classList.toggle('is-fav', i.favorite);
   $('d-fav').querySelector('span').textContent = i.favorite ? '즐겨찾기됨' : '즐겨찾기';
+  packsPage.chips(i.id);
   if (resetInputs || document.activeElement !== $('f-name')) $('f-name').value = i.name;
   if (resetInputs || document.activeElement !== $('f-tags')) $('f-tags').value = i.tags.join(', ');
 }
@@ -167,8 +168,9 @@ function report(r) {
     msg.push(`${r.skipped.length}개는 넣지 않았어요.`);
     showError('넣지 않은 파일\n' + r.skipped.slice(0, 8).join('\n') + (r.skipped.length > 8 ? `\n…외 ${r.skipped.length - 8}개` : ''));
   }
+  if (r.packs?.length) msg.unshift(`묶음 ${r.packs.map((p) => `「${p}」`).join(', ')}을(를) 가져왔어요.`);
   if (msg.length) toast(msg.join(' '));
-  if (n) {
+  if (n && !r.packs?.length) {
     ui.tab = 'all';
     $('q').value = '';
     $('tabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.tab === 'all'));

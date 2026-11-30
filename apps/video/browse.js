@@ -181,7 +181,7 @@ const browse = (() => {
     const r = view.items[i];
     if (!r) return;
     watching = i;
-    $('w-frame').src = `https://www.youtube.com/embed/${encodeURIComponent(r.id)}?autoplay=1&rel=0&playsinline=1`;
+    $('w-frame').src = `https://www.youtube.com/embed/${encodeURIComponent(r.id)}?autoplay=1&rel=0&playsinline=1&hl=ko&cc_load_policy=1&cc_lang_pref=ko`;
     $('m-watch').hidden = false;
     paintWatch();
   }

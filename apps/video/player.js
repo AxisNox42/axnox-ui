@@ -11,6 +11,7 @@ const player = (() => {
   let full = false;
   let onClose = () => {};
   let subUrls = [];
+  let shown = -1; // index of the subtitle track on screen, -1 for none
 
   const length = () => (Number.isFinite(video.duration) ? video.duration : 0);
 
@@ -149,9 +150,13 @@ const player = (() => {
   function addSubtitles(tracks) {
     dropSubtitles();
     const select = $('c-subs');
-    select.hidden = !tracks.length;
+    // YouTube videos can ask again; local files with a foreign subtitle can be translated.
+    const refresh = current.source_id ? '자막 다시 받기…'
+      : tracks.length && !tracks.some((t) => t.lang.startsWith('ko')) ? '한국어 자막 만들기 (번역)…' : '';
+    select.hidden = !tracks.length && !refresh;
     select.innerHTML = '<option value="-1">자막 끔</option>'
-      + tracks.map((t, i) => `<option value="${i}">${esc(t.label)}</option>`).join('');
+      + tracks.map((t, i) => `<option value="${i}">${esc(t.label)}</option>`).join('')
+      + (refresh ? `<option value="fetch">${refresh}</option>` : '');
     tracks.forEach((t) => {
       const el = document.createElement('track');
       el.kind = 'subtitles';
@@ -161,15 +166,34 @@ const player = (() => {
       subUrls.push(el.src);
       video.appendChild(el);
     });
-    const index = tracks.length && prefs.get('subs', true) ? 0 : -1;
+    shown = tracks.length && prefs.get('subs', true) ? 0 : -1;
+    const index = shown;
     select.value = index;
     // The browser sets the mode of new tracks itself, so ours is applied after it.
     setTimeout(() => showSubtitle(index), 0);
   }
 
+  async function refreshSubtitles() {
+    const select = $('c-subs');
+    select.value = shown;
+    select.disabled = true;
+    toast('자막을 받는 중이에요… (몇 초 걸려요)');
+    const id = current.id;
+    let got;
+    try {
+      got = await api.invoke('subtitles_refresh', { id });
+    } catch (e) {
+      showError(e);
+    }
+    select.disabled = false;
+    if (!got || !current || current.id !== id) return;
+    addSubtitles(got.subtitles);
+    toast(got.message || '자막을 다시 받았어요');
+  }
+
   function toggleSubtitles() {
     const select = $('c-subs');
-    if (select.hidden) return;
+    if (select.hidden || !video.textTracks.length) return;
     const on = select.value === '-1';
     select.value = on ? 0 : -1;
     prefs.set('subs', on);
@@ -292,6 +316,11 @@ const player = (() => {
   $('c-full').onclick = () => setFull(!full);
   $('c-volume').oninput = (e) => setVolume(Number(e.target.value));
   $('c-subs').onchange = (e) => {
+    if (e.target.value === 'fetch') {
+      refreshSubtitles();
+      return;
+    }
+    shown = Number(e.target.value);
     prefs.set('subs', e.target.value !== '-1');
     showSubtitle(Number(e.target.value));
     e.target.blur();

@@ -431,7 +431,7 @@ function renderPacks() {
   if (l && !$('#pk-name').value && l.name) $('#pk-name').value = l.name;
 
   const box = $('#pk-list');
-  if (!on) return (box.innerHTML = '<p class="pk-msg">Hub에 연결하면 다른 테스터가 올린 팩을 받을 수 있습니다.</p>');
+  if (!on) return (box.innerHTML = '<p class="pk-msg">테스터 탭에서 초대 코드로 Hub에 연결하면 다른 사람이 올린 팩을 받고 내 팩을 올릴 수 있습니다.</p><div><button class="btn sm" data-go-hub><i data-ic="chat"></i><span>테스터 탭으로</span></button></div>', hydrateIcons(box));
   if (packs.loading && !packs.list) return (box.innerHTML = '<p class="pk-msg">불러오는 중…</p>');
   if (packs.error) return (box.innerHTML = `<p class="pk-msg">${esc(packs.error)}</p>`);
   if (!packs.list || !packs.list.length) return (box.innerHTML = `<p class="pk-msg">아직 ${esc(packAppName(packs.app))} 팩이 없습니다. 첫 팩을 올려 보세요.</p>`);
@@ -539,7 +539,7 @@ async function packUpload() {
 }
 
 /* ---------- navigation ---------- */
-const PAGES = { settings: '#view-settings', hub: '#view-hub' };
+const PAGES = { settings: '#view-settings', hub: '#view-hub', packs: '#view-packs' };
 function go(filter) {
   state.filter = filter;
   $$('.nav .tab').forEach((t) => t.classList.toggle('active', t.dataset.filter === filter));
@@ -548,6 +548,8 @@ function go(filter) {
   if (filter === 'settings') loadSettings();
   else if (filter === 'hub') {
     renderHub();
+    hubCall('hub_status');
+  } else if (filter === 'packs') {
     renderPacks();
     hubCall('hub_status').then(loadPacks);
   } else render();
@@ -598,6 +600,10 @@ function bind() {
     loadPacks();
   });
   $('#pk-list').addEventListener('click', (e) => {
+    if (e.target.closest('[data-go-hub]')) {
+      e.preventDefault();
+      return go('hub');
+    }
     const b = e.target.closest('[data-pk]');
     const p = b && packs.list.find((x) => x.id === Number(b.closest('.pk-row').dataset.id));
     if (p && !packs.busy) packAction(b.dataset.pk, p);
@@ -625,7 +631,7 @@ function bind() {
     // Apps installed or removed outside Craft show up when the window comes back.
     if (!Object.keys(state.jobs).some(busy)) refresh();
     // Files dropped into a UI folder show up when the window comes back.
-    if (state.filter === 'hub' && !packs.busy) api.invoke('ui_local', { app: packs.app }).then((l) => ((packs.local = l), renderPacks())).catch(() => {});
+    if (state.filter === 'packs' && !packs.busy) api.invoke('ui_local', { app: packs.app }).then((l) => ((packs.local = l), renderPacks())).catch(() => {});
   });
 }
 
