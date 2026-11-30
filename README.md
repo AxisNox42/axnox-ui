@@ -48,6 +48,7 @@ AxNox 테스터는 바꾼 화면을 **UI 팩**으로 Hub 서버에 올리고 다
 
 - AxNox Craft → **UI 팩** 탭 (받기·올리기는 **테스터** 탭에서 Hub에 연결한 뒤)
   - **올리기**: `%APPDATA%\AxNox\ui\<앱>\` 폴더를 그대로 올려요. 폴더에 `pack.json`이 있으면 이름·설명으로 써요.
+  - **카드 그림**: 폴더 맨 위에 `preview.png`(또는 `.webp`·`.jpg`, 16:10 권장, 120KB 이하)를 넣으면 목록 카드와 상세 화면에 보여요.
   - **설치**: 그 앱의 폴더를 비우고 팩 파일로 채워요. 앱을 다시 켜면 적용돼요.
   - **기본으로**: 그 앱의 폴더를 지워요.
 - 제한: 파일 64개, 합계 약 1MB. 허용 확장자 `html css js json svg png jpg jpeg webp gif woff2 ttf txt`.
@@ -67,7 +68,7 @@ AxNox 테스터는 바꾼 화면을 **UI 팩**으로 Hub 서버에 올리고 다
 | Mail · Switch | 예전 `base.css`·`app.css` 그대로 + v2에서 새로 생긴 요소 규칙만 덧붙임 |
 | Craft | 화면 구조가 많이 바뀌어서 지금 배치에 예전 색·유리 면·회색 아이콘을 입힘 |
 
-Focus는 예전 소스가 남아 있지 않고, Emote·Video는 처음부터 v2라 클래식 팩이 없어요. `python tools/classic.py`로 다시 만들어요.
+Focus는 예전 소스가 남아 있지 않고, Emote·Video는 처음부터 v2라 클래식 팩이 없어요. `python tools/classic.py`로 다시 만들고, 카드 그림은 `python tools/previews.py`(헤드리스 Edge)로 찍어요.
 
 ## 이 저장소 갱신 (관리자)
 
