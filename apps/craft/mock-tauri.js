@@ -108,14 +108,14 @@
     ui_packs: async ({ app }) => {
       await delay(350);
       if (!hubToken) throw '먼저 초대 코드로 Hub에 연결하세요';
-      return q.get('packs') === 'empty' ? [] : packs.filter((p) => p.app === app);
+      return q.get('packs') === 'empty' ? [] : packs.filter((p) => !app || p.app === app);
     },
     ui_install: async ({ id }) => {
       await delay(600);
       const p = packs.find((x) => x.id === id);
       if (!p) throw 'UI 팩을 받지 못했습니다: 팩이 없습니다 (이미 지워졌을 수 있어요)';
       p.downloads++;
-      uiDirs[p.app] = { files: p.files, name: p.name, description: p.description };
+      uiDirs[p.app] = { files: p.files, name: p.name, description: p.description, preview: p.preview };
       return uiLocal(p.app);
     },
     ui_upload: async ({ app, name, description }) => {
@@ -124,7 +124,7 @@
       if (!d || !d.files.length) throw '폴더가 비어 있습니다. 바꿀 파일을 먼저 넣어 주세요';
       if (!name.trim()) throw '팩 이름을 1~60자로 적어 주세요';
       const id = Math.max(0, ...packs.map((p) => p.id)) + 1;
-      packs.unshift({ id, author: 1, app, name: name.trim(), description: description.trim(), size: 5200, has_script: d.files.some((f) => /\.(js|html)$/.test(f)), downloads: 0, created: Date.now() / 1000, mine: true, files: d.files });
+      packs.unshift({ id, author: 1, app, name: name.trim(), description: description.trim(), size: 5200, has_script: d.files.some((f) => /\.(js|html)$/.test(f)), downloads: 0, created: Date.now() / 1000, mine: true, files: d.files, preview: d.preview || null });
       return id;
     },
     ui_delete_pack: async ({ id }) => {
@@ -136,13 +136,22 @@
   const uiDirs = { mail: { files: ['app.css', 'pack.json'], name: '파란 메일', description: '' } };
   const uiLocal = (app) => {
     const d = uiDirs[app];
-    return { app, dir: `C:\\Users\\me\\AppData\\Roaming\\AxNox\\ui\\${app}`, files: d ? d.files : [], disabled: false, name: d ? d.name : '', description: d ? d.description : '' };
+    return { app, dir: `C:\\Users\\me\\AppData\\Roaming\\AxNox\\ui\\${app}`, files: d ? d.files : [], disabled: false, name: d ? d.name : '', description: d ? d.description : '', preview: (d && d.preview) || null };
   };
+  // Fake screenshots: a window in the pack's colours.
+  const shot = (bg, card, accent, light) =>
+    'data:image/svg+xml;base64,' + btoa(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200"><rect width="320" height="200" fill="${bg}"/><rect width="320" height="18" fill="${card}" opacity=".6"/><rect y="18" width="64" height="182" fill="${card}" opacity=".5"/><rect x="12" y="34" width="40" height="6" rx="3" fill="${accent}"/><rect x="12" y="50" width="34" height="5" rx="2.5" fill="${light}" opacity=".35"/><rect x="12" y="62" width="30" height="5" rx="2.5" fill="${light}" opacity=".35"/>${[0, 1, 2, 3].map((i) => `<rect x="${80 + (i % 2) * 118}" y="${34 + Math.floor(i / 2) * 78}" width="108" height="66" rx="8" fill="${card}"/><rect x="${92 + (i % 2) * 118}" y="${46 + Math.floor(i / 2) * 78}" width="20" height="20" rx="5" fill="${accent}"/><rect x="${92 + (i % 2) * 118}" y="${74 + Math.floor(i / 2) * 78}" width="70" height="5" rx="2.5" fill="${light}" opacity=".5"/>`).join('')}</svg>`);
   let packs = [
-    { id: 3, author: 2, app: 'craft', name: '종이 라이트', description: '밝은 종이 톤 바탕에 글자를 조금 크게', size: 6400, has_script: false, downloads: 12, created: 1795700000, mine: false, files: ['base.css', 'app.css'] },
+    { id: 7, author: 4, app: 'craft', name: '클래식 (구버전 디자인)', description: '디자인 v2 이전의 반투명 유리 면·라벤더 강조색·회색 아이콘. CSS만 바꿉니다', size: 41000, has_script: false, downloads: 31, created: 1795800000, mine: false, files: ['base.css', 'app.css', 'pack.json', 'preview.png'], preview: shot('#0c0c10', '#1b1c24', '#a0b4ff', '#ffffff') },
+    { id: 6, author: 4, app: 'mail', name: '클래식 (구버전 디자인)', description: '디자인 v2 이전의 반투명 유리 면·라벤더 강조색. CSS만 바꿉니다', size: 38000, has_script: false, downloads: 18, created: 1795790000, mine: false, files: ['base.css', 'app.css', 'pack.json'], preview: shot('#0d0e14', '#1c1d27', '#a0b4ff', '#ffffff') },
+    { id: 5, author: 2, app: 'switch', name: '민트 소다', description: '청록 강조색과 둥근 카드', size: 5100, has_script: false, downloads: 7, created: 1795750000, mine: false, files: ['base.css'], preview: shot('#0f1716', '#18302d', '#19c2b4', '#e8fffb') },
+    { id: 4, author: 3, app: 'emote', name: '큰 피커', description: '피커 칸을 크게, 이름은 숨김', size: 3300, has_script: false, downloads: 2, created: 1795720000, mine: false, files: ['picker.css'] },
+    { id: 3, author: 2, app: 'craft', name: '종이 라이트', description: '밝은 종이 톤 바탕에 글자를 조금 크게', size: 6400, has_script: false, downloads: 12, created: 1795700000, mine: false, files: ['base.css', 'app.css'], preview: shot('#f4f1ea', '#ffffff', '#f5a524', '#1d1b16') },
     { id: 2, author: 1, app: 'craft', name: '내 보라', description: '', size: 2100, has_script: false, downloads: 3, created: 1795600000, mine: true, files: ['base.css'] },
     { id: 1, author: 4, app: 'craft', name: '카드 두 줄 배치', description: '카드 목록을 두 줄로, 설치 버튼을 위로', size: 31000, has_script: true, downloads: 5, created: 1795500000, mine: false, files: ['app.css', 'main.js'] },
   ];
+  // Mail's folder came from the classic pack.
+  uiDirs.mail = { files: ['app.css', 'base.css', 'pack.json'], name: '클래식 (구버전 디자인)', description: '', preview: packs[1].preview };
 
   window.__TAURI__ = {
     core: {

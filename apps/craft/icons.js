@@ -33,6 +33,7 @@ function hydrateIcons(root = document) {
 /* ---- App icons: each AxNox app gets its own colour + mark (README §2.2 앱 색) ---- */
 const APP_LOOK = {
   'AxNox Craft':  { c: '#f5a524', d: '<path d="M5 17h14v2.5H5z"/><path d="M7.5 10.5h9l1.8 5.5H5.7z"/><rect x="10.2" y="4" width="3.6" height="6" rx="1"/>' },
+  'AxNox Emote':  { c: '#9d7cff', d: '<circle cx="12" cy="12" r="7.6" fill="none" stroke="currentColor" stroke-width="2.3"/><circle cx="9.3" cy="10.3" r="1.3"/><circle cx="14.7" cy="10.3" r="1.3"/><path d="M8.8 13.8c1.7 2.1 4.7 2.1 6.4 0" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/>' },
   'AxNox Focus':  { c: '#ff6b4a', d: '<circle cx="12" cy="12" r="7.2" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M12 7.6v4.8l3.2 2" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>' },
   'AxNox Mail':   { c: '#3d8bff', d: '<rect x="4.2" y="6.2" width="15.6" height="11.6" rx="2.2" fill="none" stroke="currentColor" stroke-width="2.3"/><path d="M5.5 8.2 12 12.8l6.5-4.6" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round" stroke-linecap="round"/>' },
   'AxNox MD':     { c: '#2fbf71', d: '<path d="M4.5 17V7h2.6l2.4 3.4L11.9 7h2.6v10h-2.6v-5.6l-2.4 3.2-2.4-3.2V17z"/><path d="M16.5 7h2.4v5.4h2l-3.2 4.6-3.2-4.6h2z"/>' },

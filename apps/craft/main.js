@@ -411,83 +411,188 @@ async function sendFeedback() {
   }
 }
 
-/* ---------- UI packs ---------- */
+/* ---------- UI packs (theme-store layout) ---------- */
 const PACK_APPS = [['craft', 'AxNox Craft'], ['emote', 'AxNox Emote'], ['focus', 'AxNox Focus'], ['mail', 'AxNox Mail'], ['switch', 'AxNox Switch'], ['video', 'AxNox Video']];
-const packs = { app: 'craft', local: null, list: null, loading: false, busy: false, error: null };
+// app: '' = every app. locals: app -> LocalUi. list: every pack on Hub (filtered here).
+const packs = { app: '', query: '', sort: 'pop', locals: {}, list: null, loading: false, busy: false, error: null, open: null, upApp: 'craft' };
 const packAppName = (k) => (PACK_APPS.find((a) => a[0] === k) || [k, k])[1];
+const packDate = (t) => new Date(t * 1000).toLocaleDateString('ko-KR', { year: 'numeric', month: 'long', day: 'numeric' });
+const hasLocal = (l) => !!(l && l.files.length);
+// "In use": the app's folder came from this pack (same name in its pack.json).
+const packApplied = (p) => {
+  const l = packs.locals[p.app];
+  return hasLocal(l) && !l.disabled && l.name === p.name;
+};
 
-function renderPacks() {
-  const sel = $('#pk-app');
-  if (!sel.options.length) sel.innerHTML = PACK_APPS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
-  sel.value = packs.app;
-  const on = !!hub.status?.connected;
-  const l = packs.local;
-  const has = !!(l && l.files.length);
-  $('#pk-local-title').textContent = !has ? '기본 화면 사용 중' : l.disabled ? '내 폴더 (꺼 둠)' : l.name ? `「${l.name}」 적용 중` : '내 폴더 적용 중';
-  $('#pk-local-sub').textContent = l ? (has ? `파일 ${l.files.length}개 · ${l.files.slice(0, 4).join(', ')}${l.files.length > 4 ? ' …' : ''}` : l.dir) : '';
-  $('#pk-local-sub').title = l ? l.dir : '';
-  $('#pk-reset').disabled = !has || packs.busy;
-  $('#pk-upload').disabled = !on || !has || packs.busy;
-  if (l && !$('#pk-name').value && l.name) $('#pk-name').value = l.name;
+/** 16:10 picture: the pack's preview image, else a small window drawn in the app's colour. */
+function packThumb(app, preview, icon = true) {
+  const name = packAppName(app);
+  const tile = icon ? appIcon(name) : '';
+  if (preview) return `<div class="pk-thumb"><img src="${esc(preview)}" alt="" loading="lazy">${tile}</div>`;
+  return `<div class="pk-thumb ph" style="--app:${appColor(name)}" aria-hidden="true"><div class="ph-win"><span class="ph-side"></span><span class="ph-main"><i></i><i></i><i></i><i></i></span></div>${tile}</div>`;
+}
 
-  const box = $('#pk-list');
-  if (!on) return (box.innerHTML = '<p class="pk-msg">테스터 탭에서 초대 코드로 Hub에 연결하면 다른 사람이 올린 팩을 받고 내 팩을 올릴 수 있습니다.</p><div><button class="btn sm" data-go-hub><i data-ic="chat"></i><span>테스터 탭으로</span></button></div>', hydrateIcons(box));
-  if (packs.loading && !packs.list) return (box.innerHTML = '<p class="pk-msg">불러오는 중…</p>');
-  if (packs.error) return (box.innerHTML = `<p class="pk-msg">${esc(packs.error)}</p>`);
-  if (!packs.list || !packs.list.length) return (box.innerHTML = `<p class="pk-msg">아직 ${esc(packAppName(packs.app))} 팩이 없습니다. 첫 팩을 올려 보세요.</p>`);
-  box.innerHTML = packs.list
-    .map(
-      (p) => `<div class="pk-row" data-id="${p.id}">
-      <div class="pk-info">
-        <b>${esc(p.name)}${p.has_script ? '<span class="pk-js" title="앱 권한으로 실행되는 코드(.js/.html)가 들어 있습니다">코드 포함</span>' : ''}</b>
-        ${p.description ? `<span class="desc">${esc(p.description)}</span>` : ''}
-        <span class="pk-meta">${p.mine ? '내가 올림' : `테스터 #${p.author}`} · ${fmtSize(Math.round((p.size * 3) / 4))} · 받은 수 ${p.downloads}</span>
-      </div>
-      <div class="pk-acts">
-        ${p.mine ? '<button class="btn ghost sm icon danger" data-pk="delete" title="내 팩 지우기" aria-label="내 팩 지우기"><i data-ic="trash"></i></button>' : ''}
-        <button class="btn sm" data-pk="install" ${packs.busy ? 'disabled' : ''}><i data-ic="down"></i><span>설치</span></button>
-      </div>
-    </div>`,
-    )
-    .join('');
+function packBadges(p) {
+  return (
+    (packApplied(p) ? '<span class="pk-badge on">적용 중</span>' : '') +
+    (p.mine ? '<span class="pk-badge mine">내 팩</span>' : '') +
+    (p.has_script ? '<span class="pk-badge js" title="앱 권한으로 실행되는 코드(.js/.html)가 들어 있습니다">코드 포함</span>' : '')
+  );
+}
+
+function shownPacks() {
+  const q = packs.query.trim().toLowerCase();
+  const list = (packs.list || []).filter((p) => (!packs.app || p.app === packs.app) && (!q || (p.name + ' ' + p.description).toLowerCase().includes(q)));
+  const by = { pop: (a, b) => b.downloads - a.downloads || b.id - a.id, new: (a, b) => b.id - a.id, name: (a, b) => a.name.localeCompare(b.name, 'ko') };
+  return list.sort(by[packs.sort]);
+}
+
+function renderApplied() {
+  const box = $('#pk-applied');
+  const on = PACK_APPS.filter(([k]) => hasLocal(packs.locals[k]));
+  if (!Object.keys(packs.locals).length) return (box.innerHTML = '');
+  if (!on.length) return (box.innerHTML = '<span class="pk-none">모든 앱이 기본 화면을 쓰고 있습니다.</span>');
+  box.innerHTML =
+    '<span class="pk-applied-head">이 PC에 적용된 화면</span><div class="pk-applied-row">' +
+    on
+      .map(([k, n]) => {
+        const l = packs.locals[k];
+        const what = l.name ? `「${esc(l.name)}」` : '직접 고친 화면';
+        const sub = `${n.replace('AxNox ', '')} · 파일 ${l.files.length}개${l.disabled ? ' · 꺼 둠' : ''}`;
+        return `<div class="pk-on" data-app="${k}" title="${esc(l.dir)}">${appIcon(n)}<div class="pk-on-text"><b>${what}</b><span>${sub}</span></div>
+          <button class="btn ghost sm icon" data-local="folder" title="폴더 열기" aria-label="${n} 화면 폴더 열기"><i data-ic="box"></i></button>
+          <button class="btn ghost sm" data-local="reset" ${packs.busy ? 'disabled' : ''}>기본으로</button></div>`;
+      })
+      .join('') +
+    '</div>';
   hydrateIcons(box);
 }
 
+function renderPacks() {
+  renderApplied();
+  const chips = $('#pk-apps');
+  const count = (k) => (packs.list || []).filter((p) => !k || p.app === k).length;
+  chips.innerHTML = [['', '전체'], ...PACK_APPS]
+    .map(([k, n]) => {
+      const label = k ? n.replace('AxNox ', '') : n;
+      const dot = k ? `<span class="dot" style="--app:${appColor(n)}"></span>` : '';
+      const c = packs.list ? `<i>${count(k)}</i>` : '';
+      return `<button class="pk-chip${packs.app === k ? ' on' : ''}" role="radio" aria-checked="${packs.app === k}" data-app="${k}">${dot}${label}${c}</button>`;
+    })
+    .join('');
+
+  // Search, sort and app filters only mean something once there is a list to filter.
+  $('.pk-tools').hidden = chips.hidden = !hub.status?.connected;
+  const box = $('#pk-list');
+  const msg = (icon, html) => `<div class="pk-msg">${icon ? `<i data-ic="${icon}"></i>` : ''}${html}</div>`;
+  if (!hub.status?.connected) {
+    box.innerHTML = msg('brush', '<p>테스터 탭에서 초대 코드로 Hub에 연결하면<br>다른 테스터가 올린 팩을 둘러보고 설치할 수 있습니다.</p><button class="btn sm" data-go-hub><i data-ic="chat"></i><span>테스터 탭으로</span></button>');
+    return hydrateIcons(box);
+  }
+  if (packs.loading && !packs.list) return (box.innerHTML = '<div class="pk-skel"></div>'.repeat(3));
+  if (packs.error) {
+    box.innerHTML = msg('x', `<p>${esc(packs.error)}</p><button class="btn sm" data-retry><i data-ic="refresh"></i><span>다시 시도</span></button>`);
+    return hydrateIcons(box);
+  }
+  const list = shownPacks();
+  if (!list.length) {
+    const where = packs.app ? `${packAppName(packs.app)} 팩이` : '팩이';
+    box.innerHTML = packs.query.trim() ? msg('', `<p>「${esc(packs.query.trim())}」에 맞는 팩이 없습니다.</p>`) : msg('brush', `<p>아직 올라온 ${where} 없습니다.</p><button class="btn sm" data-new><i data-ic="up"></i><span>첫 팩 올리기</span></button>`);
+    return hydrateIcons(box);
+  }
+  box.innerHTML = list
+    .map((p) => {
+      const desc = p.description ? `<p class="pk-cdesc">${esc(p.description)}</p>` : '<p class="pk-cdesc muted">설명 없음</p>';
+      const who = `${packs.app ? '' : packAppName(p.app).replace('AxNox ', '') + ' · '}${p.mine ? '내가 올림' : `테스터 #${p.author}`}`;
+      return `<article class="pk-card${packApplied(p) ? ' applied' : ''}" data-id="${p.id}" tabindex="0" role="button" aria-label="${esc(p.name)} 자세히 보기">
+        ${packThumb(p.app, p.preview)}
+        <div class="pk-cbody">
+          <div class="pk-ctitle"><b>${esc(p.name)}</b>${packBadges(p)}</div>
+          ${desc}
+          <div class="pk-cfoot"><span class="who">${esc(who)}</span><span class="dl num" title="받은 수">${ic('down')}${p.downloads}</span></div>
+        </div>
+      </article>`;
+    })
+    .join('');
+  if (packs.open) renderPackDetail();
+}
+
+function renderPackDetail() {
+  const p = packs.open;
+  const sheet = $('#pk-detail .pk-sheet');
+  const applied = packApplied(p);
+  sheet.innerHTML = `${packThumb(p.app, p.preview)}
+    <button class="btn ghost sm icon pkd-close" data-pkd="close" title="닫기" aria-label="닫기">${ic('x')}</button>
+    <div class="pkd-info">
+      <div class="pkd-head"><h3 id="pkd-name">${esc(p.name)}</h3><span class="note">${esc(packAppName(p.app))}용 UI 팩</span></div>
+      <div class="pkd-badges">${packBadges(p)}</div>
+      <p class="pkd-desc${p.description ? '' : ' muted'}">${p.description ? esc(p.description) : '설명이 없습니다.'}</p>
+      <dl class="pkd-meta">
+        <dt>만든 사람</dt><dd>${p.mine ? '나' : `테스터 #${p.author}`}</dd>
+        <dt>크기</dt><dd class="num">${fmtSize(Math.round((p.size * 3) / 4))}</dd>
+        <dt>받은 수</dt><dd class="num">${p.downloads}</dd>
+        <dt>올린 날</dt><dd>${packDate(p.created)}</dd>
+      </dl>
+      ${p.has_script ? '<div class="pkd-warn">이 팩에는 앱 권한으로 실행되는 코드(.js/.html)가 들어 있습니다. 믿을 수 있는 사람이 만든 팩만 설치하세요.</div>' : ''}
+      <div class="pkd-acts">
+        ${p.mine ? `<button class="btn ghost danger" data-pkd="delete" ${packs.busy ? 'disabled' : ''}>${ic('trash')}<span>지우기</span></button>` : ''}
+        <button class="btn primary" data-pkd="install" ${packs.busy ? 'disabled' : ''}>${ic('down')}<span>${packs.busy ? '받는 중…' : applied ? '다시 설치' : '설치'}</span></button>
+      </div>
+    </div>`;
+}
+
+function openPack(p) {
+  packs.open = p;
+  renderPackDetail();
+  $('#pk-detail').hidden = false;
+  $('#pk-detail [data-pkd="install"]').focus();
+}
+function closePack() {
+  packs.open = null;
+  $('#pk-detail').hidden = true;
+}
+
+async function loadLocals() {
+  const all = await Promise.all(PACK_APPS.map(([k]) => api.invoke('ui_local', { app: k }).catch(() => null)));
+  PACK_APPS.forEach(([k], i) => all[i] && (packs.locals[k] = all[i]));
+}
+
 async function loadPacks() {
-  const app = packs.app;
   packs.error = null;
   packs.loading = true;
   renderPacks();
   try {
-    packs.local = await api.invoke('ui_local', { app });
-    if (hub.status?.connected) packs.list = await api.invoke('ui_packs', { app });
+    await loadLocals();
+    if (hub.status?.connected) packs.list = await api.invoke('ui_packs', { app: '' });
   } catch (e) {
-    if (app === packs.app) packs.error = errText(e);
+    packs.error = errText(e);
   } finally {
     packs.loading = false;
-    if (app === packs.app) renderPacks();
+    renderPacks();
   }
 }
 
 async function packAction(act, p) {
   const name = packAppName(p.app);
   if (act === 'install') {
-    const has = packs.local && packs.local.files.length;
+    const l = packs.locals[p.app];
     let text = `${name}의 화면 폴더를 「${p.name}」 팩 파일로 바꿉니다.`;
-    if (has) text += ' 지금 폴더에 있는 파일은 지워집니다.';
+    if (hasLocal(l)) text += ` 지금 폴더에 있는 파일 ${l.files.length}개는 지워집니다.`;
     if (p.has_script) text += '\n\n이 팩에는 앱 권한으로 실행되는 코드(.js/.html)가 들어 있습니다. 메일 읽기·앱 설치처럼 그 앱이 할 수 있는 일을 모두 할 수 있으니, 믿을 수 있는 사람이 만든 팩만 설치하세요.';
-    if (!(await confirmBox('UI 팩 설치', text, '설치'))) return;
+    // A plain CSS pack into an empty folder needs no question; anything that overwrites or runs code does.
+    if ((hasLocal(l) || p.has_script) && !(await confirmBox('UI 팩 설치', text, '설치'))) return;
   } else if (!(await confirmBox('내 팩 지우기', `Hub에서 「${p.name}」 팩을 지웁니다. 이미 받은 사람의 화면은 그대로입니다.`, '지우기'))) return;
   packs.busy = true;
   renderPacks();
   try {
     if (act === 'install') {
-      packs.local = await api.invoke('ui_install', { id: p.id });
+      packs.locals[p.app] = await api.invoke('ui_install', { id: p.id });
       p.downloads++;
-      toast(`${name}을(를) 다시 켜면 적용됩니다`);
+      toast(`설치했습니다. ${name}을(를) 다시 켜면 적용됩니다`);
     } else {
       await api.invoke('ui_delete_pack', { id: p.id });
       packs.list = packs.list.filter((x) => x.id !== p.id);
+      closePack();
       toast('팩을 지웠습니다');
     }
     hideError();
@@ -499,11 +604,11 @@ async function packAction(act, p) {
   }
 }
 
-async function packReset() {
-  const name = packAppName(packs.app);
+async function packReset(app) {
+  const name = packAppName(app);
   if (!(await confirmBox('기본 화면으로', `${name}의 화면 폴더를 지웁니다. 앱을 다시 켜면 기본 화면으로 돌아갑니다.`, '기본으로'))) return;
   try {
-    packs.local = await api.invoke('ui_reset', { app: packs.app });
+    packs.locals[app] = await api.invoke('ui_reset', { app });
     toast(`${name}을(를) 다시 켜면 기본 화면이 됩니다`);
   } catch (e) {
     showError(errText(e));
@@ -511,29 +616,63 @@ async function packReset() {
   renderPacks();
 }
 
+async function packFolder(app) {
+  try {
+    await api.invoke('ui_open_folder', { app });
+  } catch (e) {
+    showError(errText(e));
+  }
+}
+
+/* upload dialog */
+function renderUpload() {
+  const app = packs.upApp;
+  const sel = $('#pku-app');
+  if (!sel.options.length) sel.innerHTML = PACK_APPS.map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+  sel.value = app;
+  const l = packs.locals[app];
+  const has = hasLocal(l);
+  $('#pku-shot').innerHTML = packThumb(app, l && l.preview, false);
+  $('#pku-ftitle').textContent = !has ? '폴더가 비어 있습니다' : `파일 ${l.files.length}개${l.preview ? ' · 카드 그림 있음' : ''}`;
+  $('#pku-fsub').textContent = has ? l.files.slice(0, 5).join(', ') + (l.files.length > 5 ? ' …' : '') : '폴더를 열어 바꿀 파일을 넣어 주세요';
+  $('#pku-fsub').title = l ? l.dir : '';
+  if (l && !$('#pk-name').value && l.name) $('#pk-name').value = l.name;
+  if (l && !$('#pk-desc').value && l.description) $('#pk-desc').value = l.description;
+  $('#pk-upload').disabled = !hub.status?.connected || !has || packs.busy;
+  $('#pk-upload span').textContent = packs.busy ? '올리는 중…' : '올리기';
+}
+
+function openUpload() {
+  if (!hub.status?.connected) return go('hub');
+  packs.upApp = packs.app || PACK_APPS.map((a) => a[0]).find((k) => hasLocal(packs.locals[k])) || 'craft';
+  $('#pk-name').value = '';
+  $('#pk-desc').value = '';
+  renderUpload();
+  $('#pk-up').hidden = false;
+  $('#pk-name').focus();
+}
+const closeUpload = () => ($('#pk-up').hidden = true);
+
 async function packUpload() {
+  const app = packs.upApp;
   const name = $('#pk-name').value.trim();
   if (!name) {
     showError('팩 이름을 적어 주세요');
     return $('#pk-name').focus();
   }
-  const files = packs.local ? packs.local.files : [];
-  const js = files.some((f) => /\.(js|html)$/.test(f));
-  const text = `${packAppName(packs.app)} 화면 폴더의 파일 ${files.length}개를 「${name}」(으)로 Hub에 올립니다. 다른 테스터가 받아 쓸 수 있습니다.` + (js ? '\n\n코드(.js/.html)가 들어 있어 받는 사람에게 경고가 표시됩니다.' : '');
-  if (!(await confirmBox('UI 팩 올리기', text, '올리기'))) return;
   packs.busy = true;
-  renderPacks();
+  renderUpload();
   try {
-    await api.invoke('ui_upload', { app: packs.app, name, description: $('#pk-desc').value });
-    $('#pk-desc').value = '';
-    $('#pk-share').open = false;
+    await api.invoke('ui_upload', { app, name, description: $('#pk-desc').value });
+    closeUpload();
     hideError();
     toast('UI 팩을 올렸습니다');
-    packs.list = await api.invoke('ui_packs', { app: packs.app });
+    packs.list = await api.invoke('ui_packs', { app: '' });
   } catch (e) {
     showError(errText(e));
   } finally {
     packs.busy = false;
+    renderUpload();
     renderPacks();
   }
 }
@@ -592,32 +731,65 @@ function bind() {
     $('#fb-send').disabled = !hub.status?.connected || hub.sending || !e.target.value.trim();
   });
   $('#fb-send').addEventListener('click', sendFeedback);
-  $('#pk-app').addEventListener('change', (e) => {
-    packs.app = e.target.value;
-    packs.list = null;
-    packs.local = null;
-    $('#pk-name').value = '';
-    loadPacks();
+  $('#pk-apps').addEventListener('click', (e) => {
+    const c = e.target.closest('[data-app]');
+    if (!c) return;
+    packs.app = c.dataset.app;
+    renderPacks();
   });
+  $('#pk-search').addEventListener('input', (e) => {
+    packs.query = e.target.value;
+    renderPacks();
+  });
+  $('#pk-sort').addEventListener('change', (e) => {
+    packs.sort = e.target.value;
+    renderPacks();
+  });
+  const cardOf = (e) => {
+    const c = e.target.closest('.pk-card');
+    return c && packs.list && packs.list.find((x) => x.id === Number(c.dataset.id));
+  };
   $('#pk-list').addEventListener('click', (e) => {
-    if (e.target.closest('[data-go-hub]')) {
-      e.preventDefault();
-      return go('hub');
-    }
-    const b = e.target.closest('[data-pk]');
-    const p = b && packs.list.find((x) => x.id === Number(b.closest('.pk-row').dataset.id));
-    if (p && !packs.busy) packAction(b.dataset.pk, p);
+    if (e.target.closest('[data-go-hub]')) return go('hub');
+    if (e.target.closest('[data-retry]')) return loadPacks();
+    if (e.target.closest('[data-new]')) return openUpload();
+    const p = cardOf(e);
+    if (p) openPack(p);
   });
-  $('#pk-folder').addEventListener('click', async () => {
-    try {
-      await api.invoke('ui_open_folder', { app: packs.app });
-      setTimeout(loadPacks, 400);
-    } catch (e) {
-      showError(errText(e));
-    }
+  $('#pk-list').addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const p = cardOf(e);
+    if (p) (e.preventDefault(), openPack(p));
   });
-  $('#pk-reset').addEventListener('click', packReset);
+  $('#pk-applied').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-local]');
+    if (!b || packs.busy) return;
+    const app = b.closest('.pk-on').dataset.app;
+    b.dataset.local === 'reset' ? packReset(app) : packFolder(app);
+  });
+  $('#pk-detail').addEventListener('click', (e) => {
+    if (e.target.id === 'pk-detail') return closePack();
+    const b = e.target.closest('[data-pkd]');
+    if (!b) return;
+    if (b.dataset.pkd === 'close') return closePack();
+    if (!packs.busy && packs.open) packAction(b.dataset.pkd, packs.open);
+  });
+  $('#pk-new').addEventListener('click', openUpload);
+  $('#pku-app').addEventListener('change', (e) => {
+    packs.upApp = e.target.value;
+    $('#pk-name').value = '';
+    $('#pk-desc').value = '';
+    renderUpload();
+  });
+  $('#pku-open').addEventListener('click', () => packFolder(packs.upApp));
+  $('#pku-cancel').addEventListener('click', closeUpload);
+  $('#pk-up').addEventListener('click', (e) => e.target.id === 'pk-up' && closeUpload());
   $('#pk-upload').addEventListener('click', packUpload);
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !$('#modal').hidden) return;
+    if (!$('#pk-detail').hidden) closePack();
+    else if (!$('#pk-up').hidden) closeUpload();
+  });
   $('#pk-guide').addEventListener('click', (e) => {
     e.preventDefault();
     api.invoke('open_url', { url: 'https://github.com/AxisNox42/axnox-ui#readme' }).catch((x) => showError(errText(x)));
@@ -631,7 +803,11 @@ function bind() {
     // Apps installed or removed outside Craft show up when the window comes back.
     if (!Object.keys(state.jobs).some(busy)) refresh();
     // Files dropped into a UI folder show up when the window comes back.
-    if (state.filter === 'packs' && !packs.busy) api.invoke('ui_local', { app: packs.app }).then((l) => ((packs.local = l), renderPacks())).catch(() => {});
+    if (state.filter === 'packs' && !packs.busy)
+      loadLocals().then(() => {
+        renderPacks();
+        if (!$('#pk-up').hidden) renderUpload();
+      });
   });
 }
 

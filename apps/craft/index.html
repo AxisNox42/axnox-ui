@@ -6,6 +6,7 @@
 <title>AxNox Craft</title>
 <link rel="stylesheet" href="base.css">
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="packs.css">
 </head>
 <body>
 <div class="win">
@@ -111,36 +112,24 @@
         <div class="page-head">
           <div>
             <h2>UI 팩</h2>
-            <p>앱 화면을 바꾸는 파일 묶음입니다. 받은 팩은 그 앱을 다시 켜면 적용됩니다</p>
+            <p>다른 테스터가 만든 화면으로 앱 모양을 바꿉니다. 설치한 팩은 그 앱을 다시 켜면 적용됩니다</p>
           </div>
-          <select id="pk-app" aria-label="앱"></select>
+          <div class="actions">
+            <button class="btn ghost" id="pk-guide">만드는 법</button>
+            <button class="btn primary" id="pk-new"><i data-ic="up"></i><span>팩 올리기</span></button>
+          </div>
         </div>
-        <div class="card form" id="packs">
-          <div class="card-head">
-            <h3>이 PC의 화면 폴더</h3>
-            <a href="#" id="pk-guide" class="note">만드는 법</a>
-          </div>
-          <div class="pk-local">
-            <div class="pk-local-text">
-              <b id="pk-local-title">기본 화면</b>
-              <span class="note" id="pk-local-sub"></span>
-            </div>
-            <div class="pk-local-actions">
-              <button class="btn ghost sm" id="pk-folder"><i data-ic="box"></i><span>폴더 열기</span></button>
-              <button class="btn ghost sm" id="pk-reset">기본으로</button>
-            </div>
-          </div>
-          <details class="more" id="pk-share">
-            <summary>내 폴더를 팩으로 올리기</summary>
-            <div class="pk-share-form">
-              <label class="field"><span class="label">이름</span><input id="pk-name" type="text" maxlength="60" placeholder="예: 어두운 보라"></label>
-              <label class="field"><span class="label">설명</span><input id="pk-desc" type="text" maxlength="500" placeholder="무엇을 바꿨는지 한 줄로"></label>
-              <div class="form-actions"><button class="btn primary sm" id="pk-upload"><i data-ic="up"></i><span>올리기</span></button></div>
-            </div>
-          </details>
-          <div class="card-head"><h3>Hub에 올라온 팩</h3></div>
-          <div class="pk-list" id="pk-list" aria-live="polite"></div>
+        <div class="pk-applied" id="pk-applied" aria-live="polite"></div>
+        <div class="pk-tools">
+          <input class="search" id="pk-search" type="search" placeholder="팩 이름·설명 검색" aria-label="팩 검색">
+          <select id="pk-sort" aria-label="정렬">
+            <option value="pop">인기순</option>
+            <option value="new">최신순</option>
+            <option value="name">이름순</option>
+          </select>
         </div>
+        <div class="pk-chips" id="pk-apps" role="radiogroup" aria-label="앱"></div>
+        <div class="pk-grid" id="pk-list" aria-live="polite"></div>
       </section>
       <section class="page pad" id="view-settings">
         <div class="page-head">
@@ -170,6 +159,27 @@
   </div>
 </div>
 
+<div class="modal" id="pk-detail" hidden>
+  <div class="pk-sheet" role="dialog" aria-modal="true" aria-labelledby="pkd-name"></div>
+</div>
+<div class="modal" id="pk-up" hidden>
+  <div class="sheet pk-upsheet" role="dialog" aria-modal="true" aria-labelledby="pku-title">
+    <h3 id="pku-title">팩 올리기</h3>
+    <p class="pku-lead">앱의 화면 폴더를 그대로 Hub에 올립니다. 폴더에 <code>preview.png</code>(16:10, 120KB 이하)를 넣으면 카드 그림으로 쓰입니다.</p>
+    <label class="field"><span class="label">앱</span><select id="pku-app"></select></label>
+    <div class="pku-folder">
+      <div class="pku-shot" id="pku-shot"></div>
+      <div class="pku-ftext"><b id="pku-ftitle"></b><span class="note" id="pku-fsub"></span></div>
+      <button class="btn ghost sm" id="pku-open"><i data-ic="box"></i><span>폴더 열기</span></button>
+    </div>
+    <label class="field"><span class="label">이름</span><input id="pk-name" type="text" maxlength="60" placeholder="예: 어두운 보라"></label>
+    <label class="field"><span class="label">설명</span><input id="pk-desc" type="text" maxlength="500" placeholder="무엇을 바꿨는지 한 줄로"></label>
+    <div class="form-actions">
+      <button class="btn ghost" id="pku-cancel">취소</button>
+      <button class="btn primary" id="pk-upload"><i data-ic="up"></i><span>올리기</span></button>
+    </div>
+  </div>
+</div>
 <div class="modal" id="modal" hidden>
   <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="modal-title">
     <h3 id="modal-title"></h3>
