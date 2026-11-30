@@ -8,6 +8,7 @@ $apps = [ordered]@{
     focus  = '10_Axnox-Focus\src'
     mail   = 'Axnox_Mail\ui'
     switch = 'Axnox_Switch\ui'
+    video  = 'Axnox_Video\ui'
 }
 $root = Split-Path $PSScriptRoot -Parent
 foreach ($k in $apps.Keys) {

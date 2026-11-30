@@ -412,7 +412,7 @@ async function sendFeedback() {
 }
 
 /* ---------- UI packs ---------- */
-const PACK_APPS = [['craft', 'AxNox Craft'], ['emote', 'AxNox Emote'], ['focus', 'AxNox Focus'], ['mail', 'AxNox Mail'], ['switch', 'AxNox Switch']];
+const PACK_APPS = [['craft', 'AxNox Craft'], ['emote', 'AxNox Emote'], ['focus', 'AxNox Focus'], ['mail', 'AxNox Mail'], ['switch', 'AxNox Switch'], ['video', 'AxNox Video']];
 const packs = { app: 'craft', local: null, list: null, loading: false, busy: false, error: null };
 const packAppName = (k) => (PACK_APPS.find((a) => a[0] === k) || [k, k])[1];
 

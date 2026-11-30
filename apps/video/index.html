@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AxNox Video</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="win">
+  <div class="titlebar" data-tauri-drag-region>
+    <div class="brand"><svg class="mark" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="2.4"/><path d="M10 9v6l5-3z" fill="currentColor"/></svg><span><b>AxNox</b> Video</span></div>
+    <div class="wc">
+      <button id="btn-min" title="최소화"><i data-ic="min"></i></button>
+      <button id="btn-max" title="최대화"><i data-ic="max"></i></button>
+      <button id="btn-close" title="닫기"><i data-ic="x"></i></button>
+    </div>
+  </div>
+  <div class="errbar" id="errbar" hidden>
+    <span id="errtext"></span>
+    <button class="btn ghost sm" id="errclose" title="닫기"><i data-ic="x"></i></button>
+  </div>
+  <div class="body">
+    <nav class="nav">
+      <button class="tab active" data-page="library" title="라이브러리"><i data-ic="library"></i><span>라이브러리</span></button>
+      <button class="tab" data-page="search" title="검색"><i data-ic="search"></i><span>검색</span></button>
+      <button class="tab" data-page="downloads" title="받기"><i data-ic="download"></i><span>받기</span><b class="badge" id="dl-badge" hidden></b></button>
+      <button class="tab" data-page="settings" title="설정"><i data-ic="gear"></i><span>설정</span></button>
+    </nav>
+
+    <main class="main" id="page-library">
+      <div class="page-head">
+        <div>
+          <h2>라이브러리</h2>
+          <p id="lib-count"></p>
+        </div>
+        <div class="actions">
+          <input class="search" id="search" type="search" placeholder="제목·강좌 검색" spellcheck="false" autocomplete="off">
+          <button class="btn" id="btn-add-files"><i data-ic="file"></i>파일 추가</button>
+          <button class="btn" id="btn-add-folder"><i data-ic="folder"></i>폴더 추가</button>
+        </div>
+      </div>
+      <button class="card lift resume" id="resume" hidden></button>
+      <div id="courses"></div>
+      <div class="empty" id="empty" hidden>
+        <span class="e-ic"><i data-ic="library"></i></span>
+        <h3>볼 영상을 가져와 보세요</h3>
+        <p>PC에 있는 강의 파일이나 폴더를 여기로 끌어다 놓거나, YouTube 영상을 받아 두고 볼 수 있어요.</p>
+        <button class="btn primary" id="btn-go-download"><i data-ic="download"></i>YouTube 영상 받기</button>
+      </div>
+      <p class="empty-search" id="no-match" hidden>찾는 영상이 없어요.</p>
+    </main>
+
+    <main class="main" id="page-search" hidden>
+      <div class="page-head">
+        <div>
+          <h2>검색</h2>
+          <p>YouTube에서 찾아 바로 보거나 받아요. 채널 이름을 누르면 채널의 영상·재생목록을 볼 수 있어요. 쇼츠는 빼고 보여줘요</p>
+        </div>
+      </div>
+      <form class="find-row" id="find-form">
+        <input class="search" id="find-q" type="search" placeholder="검색어, 채널 @핸들, 채널·재생목록·영상 주소" spellcheck="false" autocomplete="off" maxlength="200">
+        <button class="btn primary" id="find-go" type="submit"><i data-ic="search"></i>검색</button>
+      </form>
+      <p class="help" id="find-opts"></p>
+      <p class="find-status" id="find-status" role="status" hidden></p>
+      <section class="ch-head" id="ch-head" hidden></section>
+      <div class="grid" id="results"></div>
+      <div class="more-row" id="ch-more-row" hidden><button class="btn" id="ch-more" type="button">영상 더 보기</button></div>
+    </main>
+
+    <main class="main" id="page-downloads" hidden>
+      <div class="page-head">
+        <div>
+          <h2>받기</h2>
+          <p>YouTube 영상이나 재생목록을 mp4 파일로 저장해요</p>
+        </div>
+      </div>
+      <form class="card dl-form" id="dl-form">
+        <div class="dl-row">
+          <input class="search" id="dl-url" placeholder="https://www.youtube.com/watch?v=… 또는 재생목록 주소" spellcheck="false" autocomplete="off">
+          <button class="btn primary" type="submit"><i data-ic="download"></i>받기</button>
+        </div>
+        <div class="dl-opts">
+          <span class="label">화질</span>
+          <div class="seg" id="dl-quality"></div>
+          <label class="check"><button type="button" class="toggle on" id="dl-subs" aria-pressed="true"></button><span>자막 함께 받기 (한국어·영어)</span></label>
+        </div>
+        <p class="help">내가 볼 용도로만 받으세요. 영상의 저작권은 올린 사람에게 있어요.</p>
+      </form>
+      <div class="jobs-head" id="jobs-head" hidden>
+        <span class="label">대기열</span>
+        <button class="btn ghost sm" id="dl-clear">끝난 항목 지우기</button>
+      </div>
+      <div class="jobs" id="jobs"></div>
+    </main>
+
+    <main class="main" id="page-settings" hidden>
+      <div class="page-head"><div><h2>설정</h2></div></div>
+      <div class="settings">
+        <section class="card sec">
+          <div class="label">받은 영상을 저장하는 폴더</div>
+          <code id="lib-dir"></code>
+          <div class="row">
+            <button class="btn sm" id="btn-dir-pick"><i data-ic="folder"></i>폴더 바꾸기</button>
+            <button class="btn ghost sm" id="btn-dir-open">열기</button>
+          </div>
+          <p class="help">바꾸면 새로 받는 영상부터 적용돼요. 이미 받은 파일은 옮기지 않아요.</p>
+        </section>
+        <section class="card sec">
+          <div class="label">다운로드 도구</div>
+          <div class="tool"><span>yt-dlp</span><span class="pill" id="tool-ytdlp">확인 중</span></div>
+          <div class="tool"><span>ffmpeg</span><span class="pill" id="tool-ffmpeg">확인 중</span></div>
+          <p class="help">없으면 처음 받을 때 공식 배포본을 내려받아요 (yt-dlp 약 18MB, ffmpeg 150MB 안팎).</p>
+        </section>
+        <section class="card sec">
+          <div class="label">플레이어 단축키</div>
+          <dl class="keys">
+            <dt><kbd>Space</kbd> <kbd>K</kbd></dt><dd>재생 / 일시정지</dd>
+            <dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>5초 이동</dd>
+            <dt><kbd>J</kbd> <kbd>L</kbd></dt><dd>10초 이동</dd>
+            <dt><kbd>[</kbd> <kbd>]</kbd></dt><dd>느리게 / 빠르게</dd>
+            <dt><kbd>A</kbd> <kbd>B</kbd> <kbd>\</kbd></dt><dd>구간 반복 시작 / 끝 / 해제</dd>
+            <dt><kbd>M</kbd></dt><dd>지금 시간에 북마크</dd>
+            <dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>소리 크기</dd>
+            <dt><kbd>C</kbd></dt><dd>자막 켜기 / 끄기</dd>
+            <dt><kbd>F</kbd></dt><dd>전체 화면</dd>
+            <dt><kbd>Esc</kbd></dt><dd>전체 화면 끝내기 / 목록으로</dd>
+          </dl>
+        </section>
+      </div>
+    </main>
+
+    <main class="player" id="page-player" hidden>
+      <div class="p-main">
+        <div class="p-head">
+          <button class="btn ghost sm" id="p-back"><i data-ic="back"></i>목록</button>
+          <div class="p-title"><h3 id="p-title"></h3><p id="p-course"></p></div>
+        </div>
+        <div class="stage" id="stage">
+          <video id="video" preload="metadata"></video>
+          <div class="subtitle" id="subtitle"></div>
+          <div class="p-error" id="p-error" hidden>
+            <p id="p-error-text"></p>
+            <button class="btn sm" id="p-error-reveal"><i data-ic="folder"></i>폴더에서 보기</button>
+          </div>
+        </div>
+        <div class="controls">
+          <div class="seekwrap">
+            <div class="ab-range" id="ab-range" hidden></div>
+            <input type="range" id="seek" min="0" max="1000" value="0" step="0.1" aria-label="재생 위치">
+            <div class="marks" id="marks"></div>
+          </div>
+          <div class="c-row">
+            <button class="btn icon primary" id="c-play" title="재생 / 일시정지 (Space)"></button>
+            <button class="btn icon ghost" id="c-back" title="10초 뒤로 (J)"><i data-ic="rewind"></i></button>
+            <button class="btn icon ghost" id="c-fwd" title="10초 앞으로 (L)"><i data-ic="forward"></i></button>
+            <span class="time" id="c-time">0:00 / 0:00</span>
+            <span class="grow"></span>
+            <div class="group" title="재생 속도 ([ ])">
+              <button class="btn sm ghost" id="c-slower" aria-label="느리게">−</button>
+              <button class="btn sm ghost rate" id="c-rate" title="1배속으로">1x</button>
+              <button class="btn sm ghost" id="c-faster" aria-label="빠르게">+</button>
+            </div>
+            <div class="group" title="구간 반복 (A, B, \)">
+              <button class="btn sm ghost" id="c-a">A</button>
+              <button class="btn sm ghost" id="c-b">B</button>
+              <button class="btn sm ghost" id="c-ab-clear" title="구간 반복 해제" hidden><i data-ic="x"></i></button>
+            </div>
+            <select id="c-subs" aria-label="자막" hidden></select>
+            <input type="range" id="c-volume" min="0" max="1" step="0.05" aria-label="소리 크기">
+            <button class="btn icon ghost" id="c-full" title="전체 화면 (F)"><i data-ic="full"></i></button>
+          </div>
+        </div>
+      </div>
+      <aside class="p-side">
+        <div class="side-head">
+          <span class="label">북마크</span>
+          <button class="btn sm" id="p-mark" title="지금 시간에 북마크 (M)"><i data-ic="bookmark"></i>지금 위치</button>
+        </div>
+        <div class="bm-list" id="bm-list"></div>
+        <p class="help" id="bm-empty">다시 보고 싶은 순간에 <kbd>M</kbd>을 누르면 시간과 메모를 남길 수 있어요.</p>
+        <div class="next" id="p-next" hidden>
+          <span class="label">다음 영상</span>
+          <button class="card lift next-card" id="p-next-btn"></button>
+          <label class="check"><button type="button" class="toggle" id="p-auto"></button><span>끝나면 이어서 재생</span></label>
+        </div>
+      </aside>
+    </main>
+  </div>
+</div>
+
+<div class="ctx" id="ctx" hidden>
+  <button class="mi" data-act="watched"></button>
+  <button class="mi" data-act="reveal">폴더에서 보기</button>
+  <button class="mi danger" data-act="remove">목록에서 빼기…</button>
+</div>
+
+<div class="modal" id="m-remove" hidden>
+  <div class="sheet">
+    <h3>목록에서 빼기</h3>
+    <p class="help" id="rm-text"></p>
+    <label class="check" id="rm-file-row"><button type="button" class="toggle" id="rm-file"></button><span>영상 파일도 삭제 (썸네일·자막 포함, 되돌릴 수 없음)</span></label>
+    <div class="sheet-actions">
+      <button class="btn ghost" id="rm-cancel">취소</button>
+      <button class="btn danger" id="rm-ok"><i data-ic="trash"></i>빼기</button>
+    </div>
+  </div>
+</div>
+
+<div class="modal watch" id="m-watch" hidden>
+  <div class="w-sheet" role="dialog" aria-label="바로 보기">
+    <div class="w-frame"><iframe id="w-frame" title="YouTube 플레이어" src="about:blank"
+      allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div>
+    <div class="w-bar">
+      <div class="w-text"><b id="w-title"></b><span id="w-meta"></span></div>
+      <button class="btn icon ghost" id="w-prev" type="button" title="이전 영상"><i data-ic="back"></i></button>
+      <button class="btn icon ghost" id="w-next" type="button" title="다음 영상"><i data-ic="fwd"></i></button>
+      <button class="btn sm" id="w-get" type="button"></button>
+      <button class="btn icon ghost" id="w-close" type="button" title="닫기 (Esc)"><i data-ic="x"></i></button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="mock-tauri.js"></script>
+<script src="icons.js"></script>
+<script src="common.js"></script>
+<script src="player.js"></script>
+<script src="browse.js"></script>
+<script src="main.js"></script>
+</body>
+</html>

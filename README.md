@@ -9,6 +9,7 @@ AxNox 앱들의 화면(HTML·CSS·JS) 소스예요. 설치한 앱의 모양과 �
 | [`apps/focus`](apps/focus) | AxNox Focus — 게임 차단 시간표 (`popup.*`이 알림 창) |
 | [`apps/mail`](apps/mail) | AxNox Mail — 메일 알림 |
 | [`apps/switch`](apps/switch) | AxNox Switch — 계정 전환 |
+| [`apps/video`](apps/video) | AxNox Video — 학습용 영상 플레이어·YouTube 받기 (`browse.js`가 채널·재생목록) |
 
 앱 본체(Rust)는 이 저장소에 없어요. 화면 코드가 `window.__TAURI__`로 부르는 명령은 각 폴더의 `api.js`와 `mock-tauri.js`에서 볼 수 있어요.
 
@@ -39,7 +40,7 @@ AxNox 앱들의 화면(HTML·CSS·JS) 소스예요. 설치한 앱의 모양과 �
 python -m http.server 5181 --bind 127.0.0.1 --directory apps/craft
 ```
 
-`http://127.0.0.1:5181`을 열어요. 몇몇 앱은 주소 뒤 옵션으로 다른 상태를 보여줘요: Switch·Emote `?empty=1`, Focus `?blocking=1`, `popup.html?kind=blocked|grace|quit|newgames`, Craft `?hub=1`.
+`http://127.0.0.1:5181`을 열어요. 몇몇 앱은 주소 뒤 옵션으로 다른 상태를 보여줘요: Switch·Emote·Video `?empty=1`, Focus `?blocking=1`, `popup.html?kind=blocked|grace|quit|newgames`, Craft `?hub=1`.
 
 ## UI 팩 공유 (AxNox Hub)
 
