@@ -1,0 +1,36 @@
+/* AxNox Emote — picker popup (440×520, shown next to the mouse pointer). */
+html,body{height:100%;overflow:hidden;background:var(--s1)}
+kbd{font:11.5px ui-monospace,Consolas,monospace;padding:0 5px;border:1px solid var(--border-strong);border-bottom-width:2px;border-radius:5px;background:var(--s2);color:var(--text-2)}
+.pick{height:100%;display:flex;flex-direction:column;border:1px solid var(--border-strong);border-radius:0;padding:12px 12px 0;gap:10px}
+
+.p-top{display:flex;gap:8px}
+.search{flex:1;display:flex;align-items:center;gap:8px;height:38px;padding:0 12px;border:1px solid var(--border-strong);border-radius:var(--r-m);background:var(--bg);color:var(--text-3);transition:border-color .18s var(--ease)}
+.search:focus-within{border-color:var(--text-2)}
+.search input{flex:1;min-width:0;height:100%;border:0;background:none;outline:none;color:var(--text);user-select:text;-webkit-user-select:text}
+.search input::placeholder{color:var(--text-3)}
+.icon-btn{width:38px;height:38px;border-radius:var(--r-m);color:var(--text-2);display:flex;align-items:center;justify-content:center;flex:none;transition:background .18s var(--ease),color .18s var(--ease)}
+.icon-btn:hover{background:var(--s3);color:var(--text)}
+
+.seg{display:flex;gap:2px;padding:3px;border-radius:var(--r-m);background:var(--bg);flex:none}
+.seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:28px;border-radius:7px;color:var(--text-2);font-size:13px;transition:background .18s var(--ease),color .18s var(--ease)}
+.seg button svg{width:14px;height:14px}
+.seg button:hover{color:var(--text)}
+.seg button.on{background:var(--s3);color:var(--text);font-weight:600}
+.seg.searching button.on{background:none;font-weight:400;color:var(--text-2)}
+
+.cells{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:min-content;gap:6px;padding:2px 2px 8px;align-content:start}
+.cells::-webkit-scrollbar{width:6px}
+.cells::-webkit-scrollbar-thumb{background:var(--s3);border-radius:6px}
+.cell{position:relative;aspect-ratio:1;border-radius:var(--r-m);background:var(--s2);border:2px solid transparent;overflow:hidden;cursor:pointer;transition:background .15s var(--ease)}
+.cell:hover{background:var(--s3)}
+.cell.sel{border-color:var(--text);background:var(--s3)}
+.cell img{width:100%;height:100%;object-fit:contain;padding:6px;pointer-events:none;-webkit-user-drag:none}
+.cell .c-fav{position:absolute;top:4px;right:4px;width:16px;height:16px;color:var(--text)}
+.cell .c-fav svg{width:100%;height:100%}
+.p-empty{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:10px;color:var(--text-2);padding:0 24px;line-height:1.6}
+.p-empty .btn{margin-top:4px}
+
+.p-foot{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;height:38px;margin:0 -12px;padding:0 12px;border-top:1px solid var(--border);font-size:12.5px;color:var(--text-3)}
+.p-foot #p-name{color:var(--text);font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.p-foot .keys{flex:none}
+.p-foot .ok{color:var(--ok)}

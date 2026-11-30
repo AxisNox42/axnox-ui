@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AxNox Emote</title>
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="picker.css">
+</head>
+<body>
+<div class="pick">
+  <div class="p-top">
+    <label class="search">
+      <i data-ic="search"></i>
+      <input id="q" placeholder="찾기" spellcheck="false" autocomplete="off">
+    </label>
+    <button class="icon-btn" id="btn-lib" title="라이브러리 열기"><i data-ic="grid"></i></button>
+  </div>
+  <div class="seg" id="tabs">
+    <button data-tab="recent"><i data-ic="clock"></i>최근</button>
+    <button data-tab="fav"><i data-ic="star"></i>즐겨찾기</button>
+    <button data-tab="all"><i data-ic="grid"></i>전체</button>
+  </div>
+  <div class="cells" id="cells"></div>
+  <div class="p-empty" id="p-empty" hidden></div>
+  <div class="p-foot">
+    <span id="p-name"></span>
+    <span class="keys" id="p-keys"><kbd>Enter</kbd> 붙여넣기 · <kbd>Shift</kbd>+<kbd>Enter</kbd> 복사</span>
+  </div>
+</div>
+<script src="mock-tauri.js"></script>
+<script src="api.js"></script>
+<script src="icons.js"></script>
+<script src="picker.js"></script>
+</body>
+</html>

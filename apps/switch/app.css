@@ -1,0 +1,246 @@
+/* AxNox Switch — app-only layout and components (tokens live in base.css). */
+html,body{height:100%;overflow:hidden}
+.win{height:100%;display:flex;flex-direction:column;border:1px solid var(--line)}
+code{font:13px ui-monospace,Consolas,monospace;color:var(--text-2);user-select:text;-webkit-user-select:text;word-break:break-all}
+
+/* titlebar §5.1 */
+.titlebar{height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 8px 0 16px;border-bottom:1px solid var(--line);flex:none}
+.brand{display:flex;align-items:center;gap:8px;font-size:13px;letter-spacing:.04em;color:var(--text-2);pointer-events:none}
+.brand i{width:8px;height:8px;border-radius:2px;background:var(--accent-solid);display:block}
+.brand b{color:var(--text);font-weight:600}
+.wc{display:flex;gap:2px}
+.wc button{width:28px;height:24px;border-radius:6px;color:var(--text-3);display:flex;align-items:center;justify-content:center;transition:all .2s var(--ease)}
+.wc button svg{width:13px;height:13px}
+.wc button:hover{background:var(--glass-hi);color:var(--text)}
+.wc #btn-close:hover{color:var(--danger)}
+
+.errbar{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:6px 8px 6px 16px;border-bottom:1px solid var(--danger-line);background:var(--danger-tint);color:var(--danger);font-size:13px;flex:none;user-select:text;-webkit-user-select:text}
+.errbar #errtext{white-space:pre-line}
+
+.body{flex:1;display:flex;min-height:0}
+
+/* sidebar §5.2 — 148px, tabs only */
+.nav{width:148px;border-right:1px solid var(--line);padding:16px 10px;display:flex;flex-direction:column;gap:4px;flex:none;min-height:0;transition:width .22s var(--ease)}
+.nav button.tab{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;color:var(--text-2);text-align:left;border:1px solid transparent;transition:all .22s var(--ease);width:100%}
+.nav button.tab:hover{color:var(--text);background:var(--glass)}
+.nav button.tab.active{color:var(--text);background:var(--glass);border-color:var(--line)}
+.nav button.tab span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.nav .spacer{flex:1}
+.nav .status{font-size:12.5px;color:var(--text-3);padding:8px 12px;display:flex;align-items:center;gap:8px}
+.dot.live{background:var(--accent-solid)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(160,180,255,.5)}70%{box-shadow:0 0 0 8px rgba(160,180,255,0)}100%{box-shadow:0 0 0 0 rgba(160,180,255,0)}}
+.brand .mark{width:16px;height:16px;color:var(--accent-solid);flex:none}
+
+/* account color label: --c is per-account user data, set inline */
+.swatch{width:8px;height:8px;border-radius:2px;background:var(--c,var(--text-3));flex:none}
+.swatch.big{width:10px;height:34px;border-radius:3px}
+
+/* main §5.3 */
+.main{flex:1;overflow:auto;overflow-x:hidden;padding:24px 28px;min-width:0;animation:in .35s var(--ease)}
+.main::-webkit-scrollbar{width:8px}
+.main::-webkit-scrollbar-thumb{background:var(--glass-hi);border-radius:8px}
+@keyframes in{from{opacity:0;transform:none}to{opacity:1;transform:none}}
+.page-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
+.page-head h2{font-size:16px;font-weight:600}
+.page-head p{color:var(--text-3);font-size:13px;margin-top:2px}
+.actions{display:flex;align-items:center;gap:10px;flex:none}
+.empty{padding:40px 0;text-align:center;color:var(--text-3)}
+
+/* accounts: grid + detail */
+.split{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:20px;align-items:start}
+.split:has(.detail[hidden]){grid-template-columns:minmax(0,1fr)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px}
+.acc{position:relative;padding:14px 16px 14px 20px;display:flex;flex-direction:column;gap:10px;text-align:left;cursor:pointer;min-width:0;overflow:hidden}
+.acc::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--c,var(--text-3))}
+.acc.active{border-color:var(--accent);background:var(--s3)}
+.acc .a-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.acc .a-name{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.acc .a-memo{font-size:13px;color:var(--text-3);min-height:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acc .a-foot{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.pill.kind{color:var(--text-3)}
+
+/* avatar: color tile + initial, or the chosen picture */
+.av{width:38px;height:38px;border-radius:50%;background:var(--c,var(--glass-hi));color:var(--bg);display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:600;overflow:hidden;flex:none;border:1px solid var(--line)}
+.av img{width:100%;height:100%;object-fit:cover;display:block}
+.av.lg{width:48px;height:48px;font-size:18px}
+.acc .a-id{flex:1;min-width:0}
+.acc .a-ago{font-size:12.5px;color:var(--text-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.acc.dragging{opacity:.4}
+.acc.over{border-color:var(--accent-solid);background:var(--s3)}
+.grow{flex:1;min-width:0}
+.usage{white-space:nowrap;font-size:13px;color:var(--text-2);font-variant-numeric:tabular-nums}
+.prof-only{display:flex;flex-direction:column;gap:12px}
+
+.detail{display:flex;flex-direction:column;gap:8px;min-width:0;animation:in .28s var(--ease)}
+.d-head{display:flex;align-items:center;gap:12px;min-width:0}
+.d-title{flex:1;min-width:0}
+.d-title h3{font-size:15px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-title p{font-size:13px;color:var(--text-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.d-close{display:none}
+.d-actions{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-bottom:6px}
+.steps{display:flex;flex-direction:column;gap:8px;max-width:640px}
+
+.sec{padding:16px 18px;margin-bottom:8px;display:flex;flex-direction:column;gap:12px}
+.help{font-size:12.5px;color:var(--text-2);line-height:1.6}
+.help.dim{color:var(--text-3);font-size:12.5px}
+.help code{font-size:12.5px}
+.warn{font-size:13px;color:var(--danger)}
+
+.field{display:grid;grid-template-columns:78px 1fr;align-items:center;gap:12px}
+.field > label{font-size:12.5px;color:var(--text-3)}
+.field input,.link-row input{width:100%;min-width:0;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--glass);outline:none;color-scheme:dark;transition:border-color .2s var(--ease);user-select:text;-webkit-user-select:text}
+.field input:focus,.link-row input:focus{border-color:var(--accent)}
+.field input::placeholder,.link-row input::placeholder{color:var(--text-3)}
+
+.swatches{display:flex;gap:8px;flex-wrap:wrap}
+.swatches button{width:22px;height:22px;border-radius:7px;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;transition:all .2s var(--ease)}
+.swatches button::after{content:"";width:12px;height:12px;border-radius:3px;background:var(--c)}
+.swatches button:hover{border-color:var(--accent);transform:translateY(-1px)}
+.swatches button.on{border-color:var(--accent);background:var(--s3)}
+
+.path-row{display:flex;align-items:center;gap:8px;min-width:0}
+.path-row code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row-end{display:flex;justify-content:flex-end}
+.link-row{display:flex;gap:8px}
+.help b{color:var(--text);font-weight:600}
+.link-row input{flex:1}
+.link-row .btn{flex:none}
+.btn:disabled{opacity:.35;pointer-events:none}
+
+.adv{display:flex;align-items:center;justify-content:space-between;gap:16px}
+.adv + .adv{padding-top:12px;border-top:1px solid var(--line)}
+.adv-title{font-size:13px;font-weight:500;margin-bottom:2px}
+.adv .btn{flex:none}
+
+/* pill (Sounds) */
+.pill{display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border:1px solid var(--line);border-radius:20px;font-size:12.5px;color:var(--text-2);flex:none}
+.pill.work{color:var(--accent-solid);border-color:var(--accent)}
+
+/* toggle (Sounds) */
+.toggle{width:34px;height:20px;border-radius:20px;background:var(--glass-hi);border:1px solid var(--line);position:relative;transition:all .25s var(--ease);flex:none}
+.toggle::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:var(--text-3);transition:all .25s var(--ease)}
+.toggle.on{background:var(--accent);border-color:var(--accent)}
+.toggle.on::after{left:16px;background:#fff}
+.check{display:flex;align-items:center;gap:10px;font-size:12.5px;color:var(--text-2);cursor:pointer}
+
+/* segmented choice */
+.seg{display:inline-flex;gap:4px;padding:3px;border:1px solid var(--line);border-radius:8px;background:var(--glass);justify-self:start}
+.seg button{padding:4px 12px;border-radius:6px;color:var(--text-2);font-size:13px;border:1px solid transparent;transition:all .2s var(--ease)}
+.seg button:hover{color:var(--text)}
+.seg button.on{color:var(--text);background:var(--s3);border-color:var(--accent)}
+
+/* modal §6 */
+.modal{position:fixed;inset:0;background:var(--scrim);display:flex;align-items:center;justify-content:center;z-index:30;padding:16px;animation:fade .25s var(--ease)}
+@keyframes fade{from{opacity:0}to{opacity:1}}
+.sheet{width:100%;max-width:420px;background:var(--bg);border:1px solid var(--accent);border-radius:14px;padding:22px;display:flex;flex-direction:column;gap:14px;animation:in .25s var(--ease)}
+.sheet h3{font-size:15px;font-weight:600}
+.sheet .field{grid-template-columns:80px 1fr}
+.sheet-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:4px}
+code.block{display:block;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--glass)}
+
+/* toast §6 */
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,10px);padding:9px 16px;border:1px solid var(--accent);background:var(--s3);border-radius:10px;color:var(--text);opacity:0;pointer-events:none;transition:all .25s var(--ease);z-index:40;max-width:70vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* responsive §5.5 — layout switches by CSS only */
+@media (max-width:899px){
+  .nav{width:56px;align-items:center;padding:16px 8px}
+  .nav button.tab{justify-content:center;padding:9px}
+  .nav button.tab span,.nav .status span:last-child{display:none}
+  .nav .status{padding:8px 0}
+  .split{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:639px){
+  .body{flex-direction:column-reverse}
+  .nav{width:100%;height:56px;flex-direction:row;border-right:0;border-top:1px solid var(--line);padding:8px 10px;align-items:center;justify-content:space-around}
+  .nav .spacer,.nav .status{display:none}
+  .nav button.tab{flex:1;flex-direction:column;gap:2px;padding:4px;font-size:12.5px}
+  .nav button.tab span{display:block;flex:none}
+  .main{padding:16px}
+  .grid{grid-template-columns:1fr;gap:8px}
+  .acc{padding:10px 14px 10px 18px;gap:6px}
+  .acc .a-memo{display:none}
+  .detail{position:fixed;left:0;right:0;bottom:0;max-height:86%;overflow:auto;z-index:20;background:var(--bg);border:1px solid var(--accent);border-bottom:0;border-radius:14px 14px 0 0;padding:18px 16px 20px;transform:translateY(105%);transition:transform .22s var(--ease);animation:none}
+  .detail.open{transform:none}
+  .d-close{display:inline-flex}
+  .field{grid-template-columns:1fr;gap:4px}
+}
+
+.btn{white-space:nowrap}
+.path-row .btn.sm{flex:none}
+.path-row.wrap{flex-wrap:wrap;row-gap:6px}
+.path-row.wrap .grow{flex-basis:0}
+
+/* ===== 디자인 v2 (2026-11-28, README §1) — 색은 계정 색(사용자 지정)만 ===== */
+.win{border-color:var(--border)}
+.titlebar{height:40px;padding:0 6px 0 14px;border-bottom-color:var(--border)}
+.brand{gap:9px;font-size:13px;letter-spacing:0;color:var(--text-3)}
+.brand b{font-size:13.5px;font-weight:650}
+.brand .mark{width:22px;height:22px;padding:3px;border-radius:6px;background:var(--brand);color:var(--on-brand)}
+.wc button{width:40px;height:30px;color:var(--text-2)}
+.wc button svg{width:14px;height:14px}
+.wc button:hover{background:var(--s3)}
+.wc #btn-close:hover{background:#c4402f;color:#fff}
+.nav{width:168px;background:var(--s1);padding:14px 10px;gap:2px}
+.nav button.tab{position:relative;border:0;border-radius:var(--r-m);font-weight:500}
+.nav button.tab:hover{background:var(--s2)}
+.nav button.tab.active{background:var(--s3);border:0}
+.nav button.tab.active::before{content:"";position:absolute;left:-10px;top:9px;bottom:9px;width:3px;border-radius:0 3px 3px 0;background:var(--text)}
+.dot.live{background:var(--ok)}
+.main{animation:in .25s var(--ease)}
+.main::-webkit-scrollbar{width:10px}
+.main::-webkit-scrollbar-thumb{background:var(--s3);border-radius:10px;border:2px solid var(--bg)}
+.page-head{align-items:center;margin-bottom:20px}
+.page-head h2{font-size:24px;font-weight:700;letter-spacing:-.01em}
+.page-head p{color:var(--text-2);font-size:13.5px;margin-top:4px}
+
+/* 빈 상태: 화면 가운데 안내 + 하나뿐인 주 버튼 */
+.empty{display:flex;flex-direction:column;align-items:center;gap:10px;padding:72px 16px;color:var(--text-2);border:1px dashed var(--border-strong);border-radius:var(--r-l)}
+.empty .e-ic{display:flex;width:56px;height:56px;padding:14px;border-radius:16px;background:var(--brand);color:var(--on-brand);margin-bottom:6px}
+.empty .e-ic svg{width:100%;height:100%;stroke-width:2}
+.empty h3{font-size:19px;font-weight:700;color:var(--text)}
+.empty p{max-width:340px;line-height:1.6}
+.empty .btn{margin-top:10px}
+
+/* 계정 카드: 왼쪽 막대·아바타가 계정 색, 나머지는 회색. 선택 = 한 단계 밝은 면 */
+.acc{padding:16px 16px 14px 20px}
+.acc.active{background:var(--s3);border-color:var(--border-strong)}
+.acc.over{background:var(--s3);border-color:var(--text-2)}
+.acc .a-name{font-size:15px}
+.acc .a-memo,.acc .a-ago{color:var(--text-2)}
+.av{border-color:transparent;color:#121315}
+.pill{border-color:var(--border-strong);font-weight:600}
+.pill.work{color:var(--ok);border-color:var(--ok-line)}
+.pill.kind{color:var(--text-2)}
+
+.detail .d-title h3{font-size:18px;font-weight:700}
+.detail .d-title p,.help.dim,.field > label{color:var(--text-2)}
+.label{margin-bottom:-2px}
+.sec{padding:18px 20px}
+.field input,.link-row input{height:36px;padding:0 12px;background:var(--s1);border-color:var(--border-strong);border-radius:var(--r-m);color:var(--text)}
+.field input:focus,.link-row input:focus{border-color:var(--text-2)}
+.swatches button{width:26px;height:26px;border-color:transparent}
+.swatches button::after{width:14px;height:14px;border-radius:4px}
+.swatches button:hover{transform:none;background:var(--s3)}
+.swatches button.on{border-color:var(--text);background:var(--s3)}
+.seg{border-color:var(--border-strong);background:var(--s1)}
+.seg button{height:30px;padding:0 14px}
+.seg button.on{background:var(--s3);border-color:transparent;font-weight:600}
+.toggle{background:var(--s3);border-color:var(--border-strong)}
+.toggle.on{background:var(--text);border-color:var(--text)}
+.toggle.on::after{background:var(--bg)}
+.sheet{background:var(--s2);border:1px solid var(--border-strong);border-radius:var(--r-l);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.sheet h3{font-size:18px;font-weight:700}
+.btn.danger{color:var(--danger)}
+#btn-stop,#del-ok,#stop-ok{background:#c4402f;border-color:#c4402f;color:#fff}
+.toast{border-color:var(--border-strong)}
+.warn{color:var(--danger)}
+code.block{background:var(--s1);border-color:var(--border)}
+@media (max-width:639px){.detail{background:var(--s2);border-color:var(--border-strong)}}
+.nav .status span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.nav .status{font-size:12.5px;color:var(--text-2)}
+/* 스모크 2026-11-28: 실행 중 배지는 카드 아래 줄로(이름 잘림 방지), 색 라벨 8개 한 줄 */
+.acc .a-foot{justify-content:flex-start}
+.swatches{gap:6px;flex-wrap:nowrap}
+.swatches button{width:24px;height:24px}
+.swatches button::after{width:13px;height:13px}
+.acc .a-foot{flex-wrap:wrap;row-gap:8px}.acc .a-foot .btn{margin-left:auto}.acc .a-foot .grow{display:none}
